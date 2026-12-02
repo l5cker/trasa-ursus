@@ -834,6 +834,13 @@ function initLayers(m,st){{
    const E={type:'FeatureCollection',features:[]};
    if(!m.getSource('rt'))m.addSource('rt',{type:'geojson',data:E});if(!m.getSource('sp'))m.addSource('sp',{type:'geojson',data:E});
    if(!m.getLayer('rt-l'))m.addLayer({id:'rt-l',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#E2001A','line-width':['interpolate',['linear'],['zoom'],14,2,18,4],'line-opacity':.5,'line-dasharray':[1.2,1.6]}});
+   /* маршрут по дорогах: весь ланцюжок + жирний відрізок «я → поточна адреса» */
+   if(!m.getSource('rtr'))m.addSource('rtr',{type:'geojson',data:E});if(!m.getSource('rtm'))m.addSource('rtm',{type:'geojson',data:E});
+   const W=(a,b)=>['interpolate',['linear'],['zoom'],13,a,18,b];
+   if(!m.getLayer('rtr-c'))m.addLayer({id:'rtr-c',type:'line',source:'rtr',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':W(4,9)}});
+   if(!m.getLayer('rtr-l'))m.addLayer({id:'rtr-l',type:'line',source:'rtr',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#E2001A','line-width':W(2,5),'line-opacity':.42}});
+   if(!m.getLayer('rtm-c'))m.addLayer({id:'rtm-c',type:'line',source:'rtm',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':W(6,12)}});
+   if(!m.getLayer('rtm-l'))m.addLayer({id:'rtm-l',type:'line',source:'rtm',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#E2001A','line-width':W(3.5,7)}});
    if(!m.getLayer('sp-c'))m.addLayer({id:'sp-c',type:'circle',source:'sp',layout:{'circle-sort-key':['get','z']},paint:{
     'circle-radius':['match',['get','s'],'cur',17,'todo',12,'aw',8,7],
     'circle-color':['match',['get','s'],'cur','#E2001A','todo','#ffffff','aw','#FFD100','#BDBDC3'],
@@ -844,6 +851,27 @@ function initLayers(m,st){{
    m.on('mouseenter','sp-c',()=>m.getCanvas().style.cursor='pointer');m.on('mouseleave','sp-c',()=>m.getCanvas().style.cursor='');
    m.on('dragstart',()=>{MAP.follow=false});
    MAP.ready=true;updateMap(true)}}
+/* OSRM: маршрут авто по дорогах (OpenStreetMap), з запасним сервером */
+const ROUTERS=['https://routing.openstreetmap.de/routed-car/route/v1/driving/','https://router.project-osrm.org/route/v1/driving/'];
+const RT={key:'',chain:null,meLeg:null,meInfo:null,meAt:null,meTarget:'',meBusy:false};
+async function osrm(cs){const path=cs.map(c=>c[0].toFixed(6)+','+c[1].toFixed(6)).join(';');
+ for(const b of ROUTERS){try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),12000);const r=await fetch(b+path+'?overview=full&geometries=geojson&continue_straight=false',{signal:ctl.signal});clearTimeout(tm);
+  if(!r.ok)continue;const j=await r.json();if(j.code==='Ok'&&j.routes&&j.routes[0])return j.routes[0]}catch(e){}}return null}
+const lineFC=g=>({type:'FeatureCollection',features:g?[{type:'Feature',geometry:g,properties:{}}]:[]});
+function roads(d){
+ const cs=d.p.upcoming.slice(0,60).map(s=>s.geo).filter(Boolean).map(g=>g.c),key=cs.map(c=>c.join()).join('|');
+ if(key!==RT.key){RT.key=key;RT.chain=null;
+  if(cs.length>1)osrm(cs).then(r=>{if(RT.key!==key)return;RT.chain=r?r.geometry:null;drawRoads(d)})}
+ const tgt=cs[0]?cs[0].join():'';
+ if(MAP.me&&cs[0]){if(!RT.meBusy&&(RT.meTarget!==tgt||!RT.meAt||distM(RT.meAt,MAP.me)>35)){RT.meBusy=true;RT.meAt=MAP.me;RT.meTarget=tgt;
+   osrm([MAP.me,cs[0]]).then(r=>{RT.meBusy=false;RT.meLeg=r?r.geometry:null;RT.meInfo=r?{d:r.distance,t:r.duration,tgt}:null;drawRoads(d);const mx=$('#mdist');if(mx&&RT.meInfo)mx.textContent=legTxt()})}}
+ else{RT.meLeg=null;RT.meInfo=null;RT.meTarget=''}
+ drawRoads(d)}
+function drawRoads(d){if(!MAP.ready)return;const m=MAP.m;
+ m.getSource('rtr').setData(lineFC(RT.chain));m.getSource('rtm').setData(lineFC(RT.meLeg));
+ /* поки дорога рахується або сервер недоступний — пунктир по прямій */
+ m.getSource('rt').setData(RT.chain?lineFC(null):d.rt)}
+const legTxt=()=>RT.meInfo?`${fmtDist(RT.meInfo.d)} · ${Math.max(1,Math.round(RT.meInfo.t/60))} хв`:'';
 function mapData(){
  const p=plan(),feats=[],line=[],ord=new Map();p.upcoming.forEach((s,i)=>ord.set(s,i+1));
  for(const st of p.stops){const g=geo(st.street,st.num);st.geo=g;if(!g)continue;
@@ -855,7 +883,7 @@ function mapData(){
 function updateMap(fit){
  if(UI.tab!=='map')return;
  const ui=$('#mui');const d=MAP.ready?mapData():{p:plan()};const p=d.p,cur=p.current;
- if(MAP.ready){MAP.m.getSource('sp').setData(d.sp);MAP.m.getSource('rt').setData(d.rt)}
+ if(MAP.ready){MAP.m.getSource('sp').setData(d.sp);roads(d)}
  let h=`<div class="mtop"><div class="mprog"><b>${p.processed}</b> / ${p.total}${p.eta?` · фініш ≈ ${fmtT(p.eta)}`:''}</div>
   <div class="mtools"><button class="${MAP.watch!=null?'on':''}" data-a="mme" aria-label="Де я">${sv('<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/>')}</button>
   <button data-a="mcur" aria-label="До поточної адреси">${IC.pin}</button><button data-a="mfit" aria-label="Весь маршрут">${sv('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>')}</button></div></div>`;
@@ -863,7 +891,7 @@ function updateMap(fit){
  if(MAP.pinFor){const k=MAP.pinFor;h+=`<div class="mpinbar"><span>Наведіть хрестик на будинок <b>${esc(k.replace('|',' '))}</b></span><button data-a="mpinok">Тут</button><button data-a="mpinx">✕</button></div><div class="cross"></div>`}
  else if(cur){const g=cur.geo||geo(cur.street,cur.num),dist=g&&MAP.me?distM(MAP.me,g.c):0,nx=p.upcoming[1];
   h+=`<div class="mcard"><div class="row"><span class="mn">${esc(cur.num||'?')}</span><div class="ms"><b>${esc(cur.street)}${cur.todo>1?` <span class="tag" style="vertical-align:3px">×${cur.todo}</span>`:''}</b>
-   <span class="mx">${dist?fmtDist(dist)+' · ':''}${!g?'<span style="color:var(--red)">немає на мапі — </span><button class="link" data-a="mpin" data-k="'+esc(cur.key)+'">поставити</button>':g.approx?'точка приблизна · <button class="link" data-a="mpin" data-k="'+esc(cur.key)+'">уточнити</button>':''}${nx?`${g?'':' · '}далі ${esc(nx.street===cur.street?'':nx.street+' ')}${esc(nx.num||'')}`:''}</span></div></div>
+   <span class="mx">${dist?`<span id="mdist">${RT.meInfo&&g&&RT.meInfo.tgt===g.c.join()?legTxt():fmtDist(dist)}</span> · `:''}${!g?'<span style="color:var(--red)">немає на мапі — </span><button class="link" data-a="mpin" data-k="'+esc(cur.key)+'">поставити</button>':g.approx?'точка приблизна · <button class="link" data-a="mpin" data-k="'+esc(cur.key)+'">уточнити</button>':''}${nx?`${g?'':' · '}далі ${esc(nx.street===cur.street?'':nx.street+' ')}${esc(nx.num||'')}`:''}</span></div></div>
    <div class="acts"><button class="btn pri" data-a="deliver" data-k="${esc(cur.key)}">Доставлено${cur.todo>1?' · '+cur.todo:''}</button><button class="btn yel" data-a="awizo" data-k="${esc(cur.key)}" aria-label="Awizo">Aw</button><button class="btn" data-a="stop" data-k="${esc(cur.key)}" aria-label="Більше">${IC.more}</button></div></div>`}
  ui.innerHTML=h;
  if(!MAP.ready||MAP.pinFor)return;
@@ -954,7 +982,7 @@ function tgInit(){const tg=TG();if(!tg)return;try{tg.ready();tg.expand();tg.setH
 /* новий день: якщо список вчорашній і вже збережений — чистимо автоматично */
 if(S.day.date!==todayStr()&&(S.day.closed||!S.day.parcels.length)){S.day=newDay();save('day')}
 render();tgInit();wake();loadAddr();
-window.trasa={S,MAP,plan,geo,get ADDR(){return ADDR},get OSMIDX(){return OSMIDX}};
+window.trasa={S,MAP,RT,plan,geo,updateMap,get ADDR(){return ADDR},get OSMIDX(){return OSMIDX}};
 }
 </script>
 </body>
