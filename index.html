@@ -3,986 +3,495 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#ffffff">
-<title>Траса Ursus</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0B0D10">
+<title>Kurier, kurde!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>
-/* Telegram Mini App SDK — вантажимо лише всередині Telegram */
 if(/tgWebApp/.test(location.hash+location.search)||window.TelegramWebviewProxy){document.write('<script src="https://telegram.org/js/telegram-web-app.js?57"><\/script>')}
 </script>
 <style>
 /*
-VOICE: тихий робочий інструмент кур'єра — нуль декору, максимум ясності на ходу
-IDEA: поштовий маршрутний лист — великий номер будинку, як на штампі
-PICTURE: картка поточної зупинки з величезним номером — це і є «картинка»
-COLOUR and TYPE: білий, поштовий червоний для дії, жовтий лише для awizo; Inter, табличні цифри
-LAYOUT: одна колонка 560px, нижня панель вкладок, великі цілі для пальця
+VOICE: ігровий HUD для робочого дня кур'єра: коротко, великими літерами, без зайвого
+IDEA: вуличний екшн-HUD: круглий радар з мітками, «місія» — поточна зупинка, лічильники як у грі
+PICTURE: темна власна мапа району в колі радара, жовта лінія маршруту, червона мітка поточної адреси, жовті квадрати Żabki
+COLOUR and TYPE: майже чорний фон, білий текст з чорною обвідкою, зелений лічильник, поштові червоний і жовтий; Anton для HUD, Inter для тексту
+LAYOUT: портрет — радар зверху, місія і наступні адреси знизу; альбом — радар ліворуч, список праворуч
 */
-:root{
-  color-scheme:light;
-  --red:#E2001A;--red-d:#B80015;--red-soft:#FDECEE;
-  --yel:#FFD100;--yel-soft:#FFF6CC;
-  --ink:#111113;--ink2:#55555B;--mute:#9C9CA3;
-  --line:#EBEBED;--soft:#F4F4F5;--bg:#FFFFFF;
-  --r:16px;
-}
+:root{color-scheme:dark;--bg:#0B0D10;--card:#15181D;--card2:#1D2128;--line:#2A2F37;--ink:#F4F4F2;--ink2:#A9AEB6;--mute:#6B717A;--red:#E2001A;--yel:#FFD100;--grn:#3DDC6A;--blu:#4D9BFF;--hud:'Anton',Impact,'Arial Narrow',sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink)}
-body{font:16px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum","cv11","ss01";overscroll-behavior-y:none;overflow-x:clip}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink)}
+body{font:15px/1.4 Inter,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum";overflow:hidden;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
-button:disabled{opacity:.35;pointer-events:none}
-input,textarea,select{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-#app{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 104px)}
-
-/* type */
-h1{font-size:32px;line-height:1.05;font-weight:700;letter-spacing:-.025em;margin:6px 0 4px}
-h2{font-size:22px;line-height:1.15;font-weight:700;letter-spacing:-.015em;margin:4px 0 12px}
-.sub{color:var(--ink2);font-size:15px;margin:0 0 18px}
-.lab{font-size:13px;font-weight:500;color:var(--mute)}
-.mute{color:var(--mute)}.ink2{color:var(--ink2)}
-.sm{font-size:13px}
-b{font-weight:700}
-
-/* hero */
-.hero{padding:2px 0 4px}
-.hrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.count{font-size:clamp(52px,16vw,68px);font-weight:800;letter-spacing:-.05em;line-height:1;margin:10px 0 0}
-.count span{font-size:.42em;color:var(--mute);font-weight:600;letter-spacing:-.02em;margin-left:6px}
-.blocks{display:flex;gap:3px;margin:16px 0 12px}
-.blk{flex:1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden;position:relative}
-.blk i{position:absolute;inset:0;background:var(--red);transform-origin:left;transform:scaleX(var(--f,0));transition:transform .35s ease}
-.blk.cur{background:var(--yel-soft)}
-.meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--ink2)}
-.meta b{color:var(--ink)}
-
-/* cards */
-.card{border:1px solid var(--line);border-radius:24px;padding:18px;margin:18px 0}
-.stop .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.street{font-size:21px;font-weight:600;letter-spacing:-.015em;margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.num{font-size:clamp(72px,24vw,96px);font-weight:800;letter-spacing:-.06em;line-height:.92;margin:2px 0 6px;display:flex;align-items:baseline;gap:12px}
-.num .x{font-size:20px;letter-spacing:0;font-weight:700;background:var(--ink);color:#fff;border-radius:999px;padding:4px 11px;transform:translateY(-10px)}
-.note{display:flex;gap:8px;align-items:flex-start;background:var(--soft);border-radius:12px;padding:10px 12px;font-size:15px;margin:6px 0 4px}
-.note svg{flex:none;width:18px;height:18px;margin-top:1px;color:var(--ink2)}
-.note.seg{background:transparent;border:1px dashed var(--line)}
-.awline{font-size:13px;color:var(--ink2);margin:10px 0 14px;display:flex;gap:6px;align-items:center}
-.awline i{width:8px;height:8px;border-radius:2px;background:var(--yel);flex:none}
-.tag{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--soft);color:var(--ink2);white-space:nowrap}
-.tag.y{background:var(--yel-soft);color:#6b5500}
-.tag.r{background:var(--red-soft);color:var(--red-d)}
-
-/* buttons */
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 14px;border-radius:15px;font-weight:600;font-size:16px;width:100%;background:var(--soft);transition:transform .08s ease,background .15s}
-.btn:active{transform:scale(.97)}
-.btn svg{width:20px;height:20px}
-.btn.pri{background:var(--red);color:#fff;min-height:62px;font-size:18px}
-.btn.pri:active{background:var(--red-d)}
-.btn.ink{background:var(--ink);color:#fff}
-.btn.yel{background:var(--yel)}
-.btn.ghost{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
-.btn.danger{background:transparent;color:var(--red);box-shadow:inset 0 0 0 1px var(--red-soft)}
-.btn.sm{min-height:40px;font-size:14px;border-radius:12px;width:auto}
-.r3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
-.r2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
-.link{color:var(--red);font-weight:600}
-.iconbtn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--soft);flex:none}
-.iconbtn svg{width:20px;height:20px}
-
-/* next */
-.sect{display:flex;justify-content:space-between;align-items:baseline;margin:26px 0 8px}
-.sect h3{font-size:13px;font-weight:600;color:var(--mute);margin:0}
-.nrow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--line)}
-.nrow .n{font-size:22px;font-weight:700;letter-spacing:-.03em}
-.nrow .s{font-size:15px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nrow .c{font-size:13px;font-weight:600;color:var(--ink2)}
-.turn{font-size:12px;font-weight:600;color:var(--red);display:block}
-
-/* full list */
-.grp{margin:18px 0 6px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
-.grp b{font-size:15px}
-.sline{padding:10px 0;border-bottom:1px solid var(--line)}
-.sline .sn{font-size:14px;font-weight:600;margin-bottom:7px;color:var(--ink2)}
-.pills{display:flex;flex-wrap:wrap;gap:6px}
-.pill{min-width:44px;height:38px;padding:0 11px;border-radius:11px;background:var(--soft);font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:3px;position:relative}
-.pill sup{font-size:11px;font-weight:600;color:var(--ink2);top:-.3em}
-.pill.done{background:transparent;color:var(--mute);box-shadow:inset 0 0 0 1px var(--line);text-decoration:line-through;text-decoration-thickness:1.5px}
-.pill.done sup{color:var(--mute)}
-.pill.aw{background:var(--yel)}
-.pill.cur{background:var(--red);color:#fff}.pill.cur sup{color:#fff}
-.pill.q::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--yel)}
-.pill.has{box-shadow:inset 0 0 0 2px var(--ink)}
-.toggle{width:100%;display:flex;justify-content:space-between;align-items:center;padding:14px 0;font-weight:600;border-top:1px solid var(--line);margin-top:22px}
-
-/* banners */
-.banner{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--yel-soft);border-radius:14px;padding:12px 14px;margin:14px 0;font-size:14px}
-.banner b{font-weight:700}
-.empty{text-align:center;padding:56px 12px 24px}
-.empty .big{font-size:84px;font-weight:800;letter-spacing:-.06em;color:var(--line);line-height:1}
-.done-card .big{font-size:56px;font-weight:800;letter-spacing:-.05em;line-height:1;margin:6px 0}
-.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
-.kv div{background:var(--soft);border-radius:14px;padding:12px}
-.kv b{display:block;font-size:22px;letter-spacing:-.03em}
-.kv span{font-size:12px;color:var(--ink2)}
-
-/* add */
-.segc{display:flex;background:var(--soft);border-radius:13px;padding:3px;margin:0 0 14px}
-.segc button{flex:1;min-height:38px;border-radius:10px;font-weight:600;font-size:14px;color:var(--ink2)}
-.segc button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.field{width:100%;min-height:50px;border-radius:14px;border:1px solid var(--line);background:#fff;padding:0 14px;font-size:16px;outline:none;-webkit-appearance:none;appearance:none}
-.field:focus{border-color:var(--ink)}
-textarea.field{padding:12px 14px;min-height:200px;resize:vertical;line-height:1.5}
-textarea.field.s{min-height:76px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
-.chip{height:40px;padding:0 14px;border-radius:12px;background:var(--soft);font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:6px}
-.chip sup{font-size:11px;color:var(--red);font-weight:700}
-.chip.first{box-shadow:inset 0 0 0 2px var(--ink)}
-.qhead{display:flex;align-items:center;gap:12px;margin:2px 0 12px}
-.qhead .t{flex:1}
-.qhead .t b{font-size:22px;letter-spacing:-.02em;display:block;line-height:1.1}
-.disp{display:flex;align-items:center;justify-content:space-between;gap:10px;height:72px;border-radius:18px;border:1px solid var(--line);padding:0 10px 0 18px;margin:12px 0 8px}
-.disp .v{font-size:40px;font-weight:800;letter-spacing:-.04em}
-.disp .v i{font-style:normal;color:var(--line);font-weight:700}
-.step{display:flex;align-items:center;gap:6px}
-.step button{width:40px;height:40px;border-radius:11px;background:var(--soft);font-size:20px;font-weight:600}
-.step b{min-width:34px;text-align:center;font-size:18px}
-.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.pad button{height:56px;border-radius:14px;background:var(--soft);font-size:24px;font-weight:600}
-.pad button:active{background:var(--line)}
-.pad .ok{background:var(--red);color:#fff;font-size:18px}
-.letters{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:8px 0}
-.letters button{height:42px;border-radius:11px;background:var(--soft);font-weight:700;font-size:16px}
-.letters button.on{background:var(--ink);color:#fff}
-.hint{font-size:13px;color:var(--ink2);margin:8px 0 0;line-height:1.5}
-.na{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
-.na .t{flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
-/* route editor */
-.rg{margin:20px 0}
-.rgh{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:0 0 8px;border-bottom:2px solid var(--ink)}
-.rgh b{font-size:17px}
-.rrow{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);background:#fff;position:relative}
-.rrow.drag{z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.12);border-radius:12px}
-.grip{width:36px;height:48px;display:grid;place-items:center;color:var(--mute);touch-action:none;cursor:grab;flex:none}
-.grip svg{width:16px;height:16px}
-.rb{flex:1;text-align:left;padding:12px 0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
-.rb .st{font-weight:600}
-.rb .sp{color:var(--ink2);font-size:14px;word-break:break-word}
-.today{min-width:28px;height:24px;padding:0 7px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;margin-right:4px}
-.addrow{color:var(--ink2);font-size:14px;font-weight:600;padding:12px 0 0 40px}
-.dropline{position:absolute;height:3px;background:var(--red);border-radius:2px;z-index:30;pointer-events:none}
-
-/* stats */
-.bars{display:flex;align-items:flex-end;gap:3px;height:72px;margin:8px 0 4px}
-.bars div{flex:1;background:var(--soft);border-radius:4px 4px 0 0;min-height:4px}
-.bars div.best{background:var(--red)}
-.hrowl{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center;font-size:15px}
-.set{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
-.sw{width:50px;height:30px;border-radius:999px;background:var(--line);position:relative;flex:none;transition:background .2s}
-.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
-.sw.on{background:var(--red)}.sw.on::after{transform:translateX(20px)}
-
-/* tabbar */
-.tabbar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
-.tabbar .in{display:flex;max-width:560px;margin:0 auto}
-.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0 8px;font-size:11px;font-weight:600;color:var(--mute);position:relative}
-.tab svg{width:24px;height:24px}
-.tab.on{color:var(--red)}
-.tab em{position:absolute;top:5px;left:calc(50% + 8px);min-width:16px;height:16px;border-radius:8px;background:var(--yel);color:var(--ink);font-size:10px;font-style:normal;display:grid;place-items:center;padding:0 4px}
-
-/* sheet */
-.sbg{position:fixed;inset:0;background:rgba(17,17,19,.32);z-index:50;opacity:0;transition:opacity .22s}
-.sbg.on{opacity:1}
-.sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:#fff;border-radius:26px 26px 0 0;padding:8px 16px calc(env(safe-area-inset-bottom) + 18px);z-index:51;transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);max-height:90vh;overflow:auto;overscroll-behavior:contain}
+input,textarea{font:inherit;color:var(--ink);user-select:text;-webkit-user-select:text}
+:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
+.hud{font-family:var(--hud);text-transform:uppercase;letter-spacing:.02em;font-weight:400;-webkit-text-stroke:1.2px #000;paint-order:stroke fill;text-shadow:2px 2px 0 #000}
+#app{display:flex;flex-direction:column;height:100%;padding-top:env(safe-area-inset-top)}
+#screen{flex:1;min-height:0;position:relative}
+.view{position:absolute;inset:0;display:none;flex-direction:column;min-height:0}
+.view.on{display:flex}
+/* ---- трасa ---- */
+#drive{flex-direction:column}
+#radarbox{position:relative;flex:none;height:min(46vh,100vw);touch-action:none}
+#radar{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hudtop{position:absolute;left:10px;right:10px;top:8px;display:flex;justify-content:space-between;pointer-events:none;z-index:2}
+.hudtop .l,.hudtop .r{display:flex;flex-direction:column;gap:0;line-height:1}
+.hudtop .r{align-items:flex-end}
+.clock{font-size:26px;color:#fff}
+.money{font-size:30px;color:var(--grn)}
+.blk{font-size:18px;color:#fff}
+.sub2{font-size:15px;color:var(--yel)}
+.rbtn{position:absolute;z-index:3;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.72);border:2px solid #000;box-shadow:0 0 0 1.5px #ffffff33;display:grid;place-items:center;color:#fff;font-size:18px}
+.rbtn svg{width:20px;height:20px}
+#bMe{right:10px;bottom:10px}#bFull{left:10px;bottom:10px}#bCtr{right:62px;bottom:10px;display:none}
+#mission{flex:1;min-height:0;overflow:auto;padding:4px 12px calc(env(safe-area-inset-bottom) + 12px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:6px}
+.kick{font-size:12px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em;display:flex;justify-content:space-between;gap:8px}
+.kick .u{color:var(--red)}
+.ttl{font-size:30px;line-height:1.05;color:#fff;margin:4px 0 2px;word-break:break-word}
+.desc{font-size:13px;color:var(--ink2);margin:2px 0 6px}
+.pick{display:inline-flex;gap:6px;align-items:center;background:#2A2410;color:var(--yel);border:1px solid #4A3E0A;border-radius:10px;padding:5px 9px;font-size:13px;font-weight:700;margin:2px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.chip{min-height:40px;padding:0 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-weight:700;font-size:16px;display:inline-flex;align-items:center;gap:6px}
+.chip small{font-size:11px;color:var(--ink2);font-weight:600}
+.chip.done{background:#123A20;border-color:#1E6B37;color:var(--grn)}
+.chip.awizo{background:#3A2E0B;border-color:#6B5414;color:var(--yel)}
+.acts{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+.btn{height:52px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;text-transform:uppercase;letter-spacing:.02em}
+.btn.go{background:var(--grn);color:#04210F;border-color:#000;font-size:17px}
+.btn.red{background:var(--red);color:#fff;border-color:#000}
+.btn.y{background:var(--yel);color:#1A1500;border-color:#000}
+.acts2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+.acts2 .btn{height:44px;font-size:12px}
+.sect{font-size:12px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:16px 2px 4px;display:flex;justify-content:space-between}
+.row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:9px 2px;border-bottom:1px solid var(--line)}
+.row .n{width:32px;height:32px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;border:2px solid #000}
+.row.pk .n{border-radius:7px;background:var(--yel)}
+.row.done{opacity:.45}.row.done .n{background:var(--card2);color:var(--grn)}
+.row.urg .n{background:var(--red);color:#fff}
+.row .x{flex:1;min-width:0}.row .x b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .x small{display:block;color:var(--ink2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .m{font-size:12px;color:var(--mute);text-align:right;flex:none}
+.row .m b{display:block;color:var(--ink);font-size:15px}
+.more{width:100%;padding:12px;color:var(--ink2);font-weight:700;font-size:13px}
+.empty{padding:28px 8px;text-align:center;color:var(--ink2)}
+.empty .hud{font-size:34px;color:#fff;display:block;margin-bottom:6px}
+/* full map */
+body.full #mission{display:none}body.full #radarbox{flex:1;height:auto}
+/* landscape */
+@media (orientation:landscape) and (min-width:560px){
+ #drive{flex-direction:row}
+ #radarbox{height:auto;width:50%;flex:none}
+ #mission{padding-top:6px}
+ body.full #radarbox{width:100%}
+}
+/* ---- інші екрани ---- */
+.page{flex:1;overflow:auto;padding:8px 12px calc(env(safe-area-inset-bottom) + 16px)}
+.h1{font-size:34px;color:#fff;margin:6px 0 2px}
+.lead{color:var(--ink2);font-size:13px;margin:0 0 10px}
+textarea,.inp{width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:16px;outline:none;line-height:1.4}
+textarea:focus,.inp:focus{border-color:var(--yel)}
+.inrow{display:flex;gap:8px;margin-top:8px}.inrow .inp{flex:1}
+.prow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 2px;border-bottom:1px solid var(--line)}
+.prow .x{flex:1;min-width:0}.prow .x b{display:block;font-size:15px}.prow .x small{display:block;font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:11px;font-weight:800;border-radius:7px;padding:3px 7px;text-transform:uppercase;flex:none}
+.tag.done{background:#123A20;color:var(--grn)}.tag.awizo{background:#3A2E0B;color:var(--yel)}.tag.gone{background:#3A0F14;color:#FF6B78}.tag.urg{background:var(--red);color:#fff}.tag.no{background:var(--card2);color:var(--ink2)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.st .hud{font-size:34px;line-height:1.05;display:block;color:#fff}.st.g .hud{color:var(--grn)}.st.y .hud{color:var(--yel)}
+.st small{color:var(--ink2);font-size:12px;font-weight:600}
+.bars{display:flex;align-items:flex-end;gap:4px;height:90px;margin:10px 0 2px}
+.bars i{flex:1;background:var(--card2);border-radius:4px 4px 0 0;position:relative}.bars i.best{background:var(--grn)}.bars i.cur{background:var(--yel)}
+.chk{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--yel);flex:none}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:3px;gap:3px;margin:6px 0}
+.seg button{flex:1;height:38px;border-radius:9px;font-weight:700;font-size:13px;color:var(--ink2)}.seg button.on{background:var(--card2);color:#fff}
+/* tab bar */
+nav{flex:none;display:flex;background:#07080A;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--mute);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+nav button svg{width:22px;height:22px}
+nav button.on{color:var(--yel)}
+nav button .bd{position:absolute;margin:-26px 0 0 26px;background:var(--red);color:#fff;border-radius:9px;font-size:10px;padding:1px 5px}
+body.full nav{display:none}
+/* sheet & toast */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30;display:none}.scrim.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--card);border-radius:20px 20px 0 0;border-top:1px solid var(--line);padding:14px 14px calc(env(safe-area-inset-bottom) + 14px);transform:translateY(105%);transition:transform .22s ease;max-height:86vh;overflow:auto}
 .sheet.on{transform:none}
-.grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
-.lbl{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin:16px 0 6px}
-.stat3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
-.stat3 div{background:var(--soft);border-radius:12px;padding:10px;font-size:12px;color:var(--ink2)}
-.stat3 b{display:block;font-size:22px;color:var(--ink)}
-.warn{background:var(--yel-soft);border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 12px}
-.prev{max-height:44vh;overflow:auto;margin:0 -4px;padding:0 4px}
-.prow{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
-.prow .ok{color:var(--red);font-weight:700;width:18px}
-.prow .no{color:#a08000;font-weight:700;width:18px}
-.prow .raw{color:var(--mute);font-size:12px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
-/* toast */
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 80px);transform:translate(-50%,20px);opacity:0;background:var(--ink);color:#fff;border-radius:16px;padding:13px 16px;display:flex;gap:16px;align-items:center;font-size:15px;font-weight:500;z-index:60;width:max-content;max-width:calc(100% - 32px);transition:opacity .2s,transform .2s;pointer-events:none}
-.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-.toast button{color:var(--yel);font-weight:700;white-space:nowrap}
-.toast .dot{width:10px;height:10px;border-radius:3px;background:var(--yel);flex:none}
-/* map */
-#mapwrap{position:fixed;left:0;right:0;top:0;bottom:var(--tabh,60px);z-index:5;background:#F2F2F0;display:none}
-body.maptab #mapwrap{display:block}
-body.maptab #app{display:none}
-#map{position:absolute;inset:0}
-.mtop{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 12px);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;z-index:2}
-.mtop>*{pointer-events:auto}
-.mprog{background:#fff;border-radius:14px;padding:8px 12px;box-shadow:0 2px 12px rgba(0,0,0,.12);font-size:13px;color:var(--ink2)}
-.mprog b{font-size:20px;color:var(--ink);letter-spacing:-.03em}
-.mtools{display:flex;flex-direction:column;gap:8px}
-.mtools button{width:46px;height:46px;border-radius:14px;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.12);display:grid;place-items:center}
-.mtools button svg{width:22px;height:22px}
-.mtools button.on{background:var(--ink);color:#fff}
-.mcard{position:absolute;left:10px;right:10px;bottom:10px;max-width:540px;margin:0 auto;background:#fff;border-radius:24px;box-shadow:0 10px 34px rgba(0,0,0,.16);padding:14px;z-index:2}
-.mcard .row{display:flex;align-items:center;gap:12px}
-.mcard .mn{font-size:44px;font-weight:800;letter-spacing:-.05em;line-height:1}
-.mcard .ms{flex:1;min-width:0}
-.mcard .ms b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mcard .mx{font-size:13px;color:var(--ink2)}
-.mcard .acts{display:grid;grid-template-columns:minmax(0,1fr) 64px 52px;gap:8px;margin-top:12px}
-.mcard .acts .btn{min-height:54px}
-.mpinbar{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 70px);background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;gap:10px;font-size:14px;z-index:3}
-.mpinbar button{color:var(--yel);font-weight:700}
-.cross{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;pointer-events:none;z-index:2}
-.cross::before,.cross::after{content:"";position:absolute;background:var(--red)}
-.cross::before{left:13px;top:0;width:2px;height:28px}.cross::after{top:13px;left:0;height:2px;width:28px}
-.me{width:18px;height:18px;border-radius:50%;background:#1A73E8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,232,.2),0 1px 4px rgba(0,0,0,.3)}
-.mfail{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:32px;color:var(--ink2)}
-.maplibregl-ctrl-attrib{font-size:10px!important}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (orientation:landscape) and (min-width:560px){.sheet{left:auto;width:min(480px,60vw);right:0;top:0;border-radius:0;max-height:none}}
+.sheet h3{margin:0 0 4px;font-size:22px}.sheet .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.cnt{display:flex;align-items:center;gap:10px;margin:10px 0}.cnt button{width:44px;height:44px;border-radius:12px;background:var(--card2);font-size:22px;font-weight:700}.cnt b{font-size:20px;min-width:30px;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 66px);transform:translate(-50%,180%);transition:transform .25s ease;z-index:40;background:#000;border:2px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;gap:12px;align-items:center;max-width:94vw;font-weight:600;font-size:14px}
+.toast{visibility:hidden}.toast.on{transform:translate(-50%,0);visibility:visible}.toast button{color:var(--yel);font-weight:800;text-transform:uppercase;font-size:13px}
+.banner{position:fixed;left:0;right:0;top:32%;z-index:45;text-align:center;pointer-events:none;opacity:0;transform:scale(.9);transition:opacity .25s,transform .25s}
+.banner.on{opacity:1;transform:none}
+.banner .a{font-size:52px;color:var(--yel);display:block;line-height:1}
+.banner .b{font-size:22px;color:#fff;display:block;margin-top:4px}
+.loading{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--ink2)}
+.loading .hud{font-size:34px;color:#fff;display:block}
 </style>
 </head>
 <body>
-<div id="app"><main id="view"></main></div>
-<div id="mapwrap"><div id="map"></div><div id="mui"></div></div>
-<nav class="tabbar"><div class="in" id="tabs"></div></nav>
+<div id="app">
+ <div id="screen">
+  <section class="view on" id="drive">
+   <div id="radarbox"><canvas id="radar"></canvas>
+    <div class="hudtop"><div class="l"><span class="hud clock" id="hClock">--:--</span><span class="hud sub2" id="hEta"></span></div><div class="r"><span class="hud money" id="hMoney">0/0</span><span class="hud blk" id="hBlk"></span></div></div>
+    <button class="rbtn" id="bFull" aria-label="Мапа на весь екран"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="rbtn" id="bCtr" aria-label="Повернути до місії"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+    <button class="rbtn" id="bMe" aria-label="Моя позиція"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l7 19-7-4-7 4z"/></svg></button>
+   </div>
+   <div id="mission"></div>
+  </section>
+  <section class="view" id="parcels"><div class="page" id="pPage"></div></section>
+  <section class="view" id="stats"><div class="page" id="sPage"></div></section>
+  <section class="view" id="cfg"><div class="page" id="cPage"></div></section>
+  <div class="loading" id="ld"><div><span class="hud">Завантаження</span>мапа району…</div></div>
+ </div>
+ <nav id="nav">
+  <button data-v="drive" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 12l5-3"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>Траса</button>
+  <button data-v="parcels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 4v10l-8 4-8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg>Посилки<span class="bd" id="bdP" hidden></span></button>
+  <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Підсумки</button>
+  <button data-v="cfg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Ще</button>
+ </nav>
+</div>
+<div class="scrim" id="scrim"></div><div class="sheet" id="sheet"></div>
 <div class="toast" id="toast"></div>
+<div class="banner" id="banner"><span class="hud a" id="bnA"></span><span class="hud b" id="bnB"></span></div>
 
+<script src="engine.js"></script>
 <script>
 {
-/* ============================== ДАНІ: маршрут з інструкції ============================== */
-const DEFAULT_ROUTE=[
- {n:'22C · Jerozolimskie',a:'Ryżowa 44 · FUP 125',s:[
-  ['Aleje Jerozolimskie','224/226/226A/228/230/232/236'],['Żywiecka','*'],['Aleje Jerozolimskie','245'],['Bodycha','12'],
-  ['Aleje Jerozolimskie','239/237/235/233/231/229/227/225']]},
- {n:'22C · Apartamentowa',a:'Dzieci Warszawy 27A · FUP 125',s:[
-  ['Apartamentowa','2-6'],['Przy Forcie','12B/12A/12/10'],['Apartamentowa','8/10/12/14/17/15/13/11/9/7/5/3']]},
- {n:'22B',a:'Bohaterów Warszawy 6',s:[
-  ['Bohaterów Warszawy','3/4/5/6/8'],['Obrońców Helu','1/2'],['1 Maja','7/10/8/6/5/4/3/2/1'],['1 Maja','9/14'],['Dąbka','1/3'],
-  ['Nurzyńska','4'],['Bohaterów Warszawy','11/13'],['1 Maja','13/15/20'],['Dąbka','5'],['Sosnkowskiego','18'],
-  ['Sosnkowskiego','17/16/13/14/11'],['Kompanii AK Kordian','2'],['Drzymały','8/12'],['Sosnkowskiego','7/9/10'],
-  ['Sosnkowskiego','5/5A-L'],['Drzymały','2/2A-K'],['Sosnkowskiego','6/3/4/1D/1C/1'],['Bodycha','18'],
-  ['Drzymały','1/1A-H/3/3A/3C'],['Drzymały','14+'],['Sosnkowskiego','31/38/36/34/32/30/28/26/24/22/23/21/29'],
-  ['Puzaka','7/5/3'],['Wapowskiego','4/6'],['Plac 1905 Roku','1/2/3/4'],['Obrońców Helu','7/5/3/6/4'],
-  ['Bohaterów Warszawy','9/7'],['Bohaterów Warszawy','12-38/15-45'],['Zakątek','1/2'],['Rynkowa','6/13/11'],
-  ['Cierlicka','11/5/3/1/2'],['Malinowa','2-16/1-5'],['Spisaka','111-125/88-96'],['Cierlicka','19'],
-  ['Sosnkowskiego','37/48-44'],['Kościuszki','33-37'],['Prawnicza','*'],['Spisaka','*'],['Żurawicka','*'],
-  ['Chmiela','*'],['Aleja Bzów','*'],['Bodycha','34B-32C'],['Melcera','*'],['Słupska','*'],['Robinii','*'],
-  ['Michałowicza','*'],['Kaczorowska','*'],['2 Armii Wojska Polskiego','*'],['Kuźnicy Kołłątajowskiej','*'],
-  ['Szomańskiego','*'],['Ochocka','*'],['Kompanii AK Kordian','*'],['Regulska','*'],['Prążmowska','*'],
-  ['Piskorska','*'],['Wysoczyńska','*'],['Kajetańska','*'],['Markerta','*'],['Skoroszytu','*'],['Piastowska','*'],
-  ['Krawczyka','*'],['Włoczewskich','*'],['Grocholicka','*'],['Górna Droga','2/4/6/8'],['Bodycha','112'],
-  ['Górna Droga','10/12/14'],['Górna Droga','5/15'],['Noworegulska','*'],['Rumiankowa','*'],['Bodycha','*']]},
- {n:'22C · Skoroszewska I',a:'Dzieci Warszawy 27A · FUP 125',s:[
-  ['Dzieci Warszawy','29'],['Chełmońskiego','1'],['Skoroszewska','2/2A/2B/4'],['Skoroszewska','1'],['Skoroszewska','1A'],
-  ['Skoroszewska','1B'],['Skoroszewska','6/8/10'],['Skoroszewska','3/12']]},
- {n:'22C · Skoroszewska II',a:'Ryżowa 44 · FUP 125',s:[
-  ['Skoroszewska','5/5A'],['Składkowskiego','3'],['Składkowskiego','4'],['Skoroszewska','5C/7/9/20A/20/18'],['Hassa','2/4'],
-  ['Skoroszewska','5B'],['Skoroszewska','11'],['Skoroszewska','22/22A/24/24A/26/26A'],['Starodęby','8/10/12'],['Starodęby','5']]}
-];
-/* додаткові написання, які трапляються в списках */
-const ALIAS={
- 'kompanii ak kordian':['kordian','kordiana','kompanii ak kordiana'],
- '1 maja':['1 go maja','pierwszego maja','1go maja'],
- '2 armii wojska polskiego':['armii wojska polskiego','ii armii wojska polskiego'],
- 'skladkowskiego':['skaladkowskiego'],
- 'kuznicy kollatajowskiej':['kuznicy'],
- 'aleje jerozolimskie':['aleja jerozolimskie','al jerozolimskie'],
- 'plac 1905 roku':['1905 roku','1905 r'],
- 'chmiela':['jozefa chmiela'],
- 'bodycha':['stanislawa bodycha'],
- 'robinii':['robini'],'robini':['robinii'],
- 'prazmowska':['prazmowska'],
-};
-const CENTER='52.1947,20.8836';
-
-/* ============================== УТИЛІТИ ============================== */
-const $=(s,r=document)=>r.querySelector(s);
+const E=window.TrasaEngine;
+const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const uid=()=>Math.random().toString(36).slice(2,10);
 const now=()=>Date.now();
-const pad2=n=>String(n).padStart(2,'0');
-const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
-const fmtT=ts=>{if(!ts)return '—';const d=new Date(ts);return d.getHours()+':'+pad2(d.getMinutes())};
-const fmtDur=ms=>{const m=Math.max(0,Math.round(ms/60000)),h=Math.floor(m/60);return h?`${h} год ${m%60} хв`:`${m} хв`};
-const fmtMin=ms=>Math.max(1,Math.round(ms/60000))+' хв';
-const fmtDate=s=>{const[y,m,d]=s.split('-');return `${d}.${m}`};
-const dayLabel=()=>new Date().toLocaleDateString('uk-UA',{weekday:'long',day:'numeric',month:'long'});
-const clone=o=>JSON.parse(JSON.stringify(o));
-const norm=s=>String(s||'').toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:(m>=2&&m<=4&&(h<10||h>=20)?b:c)};
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const fmtMin=ms=>{const m=Math.round(ms/6e4);return m<60?m+' хв':Math.floor(m/60)+' год '+String(m%60).padStart(2,'0')};
+const uid=()=>now().toString(36)+Math.random().toString(36).slice(2,6);
 
-/* номер будинку: 18, 18A, 5C */
-function parseNum(s){if(s==null||s==='')return null;const m=String(s).toUpperCase().match(/(\d{1,4})\s?([A-L](?![A-Z]))?/);return m?{n:+m[1],l:m[2]||''}:null}
-const numStr=h=>h?h.n+h.l:'';
-const numVal=h=>h?h.n*30+(h.l?h.l.charCodeAt(0)-64:0):0;
-
-/* специфікація відрізка: "17/16/13" "12-38/15-45" "5/5A-L" "14+" "*" */
-function parseSpec(spec){
- return String(spec||'*').toUpperCase().replace(/CAŁA|CALA|CAŁOŚĆ|WSZYSTK\w*/g,'*').split(/[\/,;]+|\s+(?=\d)/).map(t=>t.trim()).filter(Boolean).map(t=>{
-  let m;
-  if(t==='*')return{t:'all'};
-  if(m=t.match(/^(\d+)\+$/))return{t:'from',n:+m[1]};
-  if(m=t.match(/^(\d+)([A-Z])-([A-Z])$/))return{t:'let',n:+m[1],a:m[2],b:m[3]};
-  if(m=t.match(/^(\d+)([A-Z]?)-(\d+)([A-Z]?)$/)){const a=+m[1],b=+m[3];return{t:'rng',a,b,par:a%2===b%2?a%2:null}}
-  if(m=t.match(/^(\d+)([A-Z]?)$/))return{t:'one',n:+m[1],l:m[2]};
-  return null}).filter(Boolean);
-}
-function modePos(h,mode){const v=numVal(h);
- if(mode==='desc')return 1e6-v;
- if(mode==='loop')return h.n%2===0?v:2e6-v;      // парні ↑ потім непарні ↓
- if(mode==='loopo')return h.n%2===1?v:2e6-v;     // непарні ↑ потім парні ↓
- return v}
-function matchTok(t,h,mode){
- switch(t.t){
-  case 'one':return h&&h.n===t.n&&h.l===t.l?{pr:3,pos:0}:null;
-  case 'let':return h&&h.n===t.n&&h.l&&h.l>=t.a&&h.l<=t.b?{pr:3,pos:h.l.charCodeAt(0)}:null;
-  case 'rng':{if(!h)return null;const lo=Math.min(t.a,t.b),hi=Math.max(t.a,t.b);if(h.n<lo||h.n>hi)return null;if(t.par!=null&&h.n%2!==t.par)return null;const v=numVal(h);return{pr:2,pos:t.a>t.b?1e6-v:v}}
-  case 'from':return h&&h.n>=t.n?{pr:1,pos:modePos(h,mode)}:null;
-  case 'all':return{pr:0,pos:h?modePos(h,mode):-1};
- }return null}
-const anchors=t=>t.t==='one'||t.t==='let'||t.t==='from'?[t.n]:t.t==='rng'?[t.a,t.b]:[];
-function specLabel(s){return String(s).replace(/^\*$/,'вся вулиця').replace(/(\d+)\+/,'$1 і далі').replace(/\//g,' · ')}
-const MODES=[['asc','↑ по зростанню'],['desc','↓ по спаданню'],['loop','парні ↑ непарні ↓'],['loopo','непарні ↑ парні ↓']];
-
-/* ============================== ЗБЕРІГАННЯ: localStorage + Telegram CloudStorage ============================== */
+/* ========== ЗБЕРІГАННЯ: localStorage + Telegram CloudStorage ========== */
 const TG=()=>{const w=window.Telegram&&window.Telegram.WebApp;return w&&w.initData?w:null};
 const canCloud=()=>{const t=TG();return !!(t&&t.CloudStorage&&t.isVersionAtLeast&&t.isVersionAtLeast('6.9'))};
-const CH=3900;
+const CH=3900,KEYS=['d2','c2','h2','n2'];
 const Store={
- get(k){try{const v=JSON.parse(localStorage.getItem('trasa.'+k));if(v&&'u'in v)return v}catch(e){}return{u:0,d:null}},
- set(k,d){const w={u:now(),d};try{localStorage.setItem('trasa.'+k,JSON.stringify(w))}catch(e){}if(canCloud()){clearTimeout(this['t'+k]);this['t'+k]=setTimeout(()=>cloudWrite(k,w),600)}}
+ get(k){try{const v=JSON.parse(localStorage.getItem('kk.'+k));if(v&&'u'in v)return v}catch(e){}return{u:0,d:null}},
+ set(k,d){const w={u:now(),d};try{localStorage.setItem('kk.'+k,JSON.stringify(w))}catch(e){}if(canCloud()){clearTimeout(this['t'+k]);this['t'+k]=setTimeout(()=>cloudWrite(k,w),700)}}
 };
 function cloudWrite(k,w){try{const cs=TG().CloudStorage,s=JSON.stringify(w.d),n=Math.max(1,Math.ceil(s.length/CH));let left=n;
- for(let i=0;i<n;i++)cs.setItem(k+'_'+i,s.slice(i*CH,(i+1)*CH),()=>{if(--left===0)cs.setItem(k+'_m',n+'|'+w.u)});UI.sync=now()}catch(e){}}
-const KEYS=['route','day','hist','notes','freq','cfg','pins'];
-function pullAll(){
- if(!canCloud())return;const cs=TG().CloudStorage;
+ for(let i=0;i<n;i++)cs.setItem(k+'_'+i,s.slice(i*CH,(i+1)*CH),()=>{if(--left===0)cs.setItem(k+'_m',n+'|'+w.u)})}catch(e){}}
+function pullAll(){if(!canCloud())return;const cs=TG().CloudStorage;
  cs.getItems(KEYS.map(k=>k+'_m'),(err,vals)=>{if(err||!vals)return;
   KEYS.forEach(k=>{const m=vals[k+'_m'],loc=Store.get(k);
    if(!m){if(loc.u)cloudWrite(k,loc);return}
-   const[n,u]=m.split('|').map(Number);
+   const [n,u]=m.split('|').map(Number);
    if(u>loc.u){const keys=[...Array(n)].map((_,i)=>k+'_'+i);
-    cs.getItems(keys,(e2,v2)=>{if(e2||!v2)return;try{const d=JSON.parse(keys.map(x=>v2[x]||'').join(''));
-     localStorage.setItem('trasa.'+k,JSON.stringify({u,d}));S[k]=d;if(k==='route')compile();dirty();UI.sync=now();safeRender()}catch(e){}})}
+    cs.getItems(keys,(e2,v2)=>{if(e2||!v2)return;try{const d=JSON.parse(keys.map(x=>v2[x]||'').join(''));localStorage.setItem('kk.'+k,JSON.stringify({u,d}));
+     if(k==='d2')S.day=d;if(k==='c2')S.cfg=Object.assign(defCfg(),d);if(k==='h2')S.hist=d;if(k==='n2')S.notes=d;ROUTE=null;render()}catch(e){}})}
    else if(loc.u>u)cloudWrite(k,loc)})})}
+const newDay=()=>({date:todayStr(),parcels:[],visited:{},defer:[],started:0});
+const defCfg=()=>({pickups:{},post:false,walkMin:5,nav:'google'});
+const S={day:Store.get('d2').d||newDay(),cfg:Object.assign(defCfg(),Store.get('c2').d||{}),hist:Store.get('h2').d||[],notes:Store.get('n2').d||[]};
+const save=k=>{const map={day:'d2',cfg:'c2',hist:'h2',notes:'n2'};Store.set(map[k],S[k])};
 
-/* ============================== СТАН ============================== */
-function makeRoute(){return{groups:DEFAULT_ROUTE.map(g=>({id:uid(),name:g.n,awizo:g.a,segs:g.s.map(([street,spec])=>({id:uid(),street,spec,mode:'asc',note:'',cond:null}))}))}}
-function newDay(){return{date:todayStr(),parcels:[],started:0,closed:false,seq:0}}
-const S={
- route:Store.get('route').d||makeRoute(),
- day:Store.get('day').d||newDay(),
- hist:Store.get('hist').d||[],
- notes:Store.get('notes').d||{},
- freq:Store.get('freq').d||{},
- pins:Store.get('pins').d||{},
- cfg:Object.assign({map:'om',wake:true},Store.get('cfg').d||{})
-};
-let ui0={};try{ui0=JSON.parse(localStorage.getItem('trasa.ui'))||{}}catch(e){}
-const UI={tab:ui0.tab||'drive',full:!!ui0.full,sync:0};
-const saveUI=()=>{try{localStorage.setItem('trasa.ui',JSON.stringify({tab:UI.tab,full:UI.full}))}catch(e){}};
-function save(k){Store.set(k,S[k]);if(k==='route')compile();if(k==='day'||k==='route')dirty()}
-
-/* ============================== КОМПІЛЯЦІЯ МАРШРУТУ ============================== */
-let C,ADDR=null,OSMIDX=null;
-function keysFor(name){const k=norm(name),st=k.replace(/^(ul|al|aleja|aleje|pl|plac|gen|os) /,'');return[...new Set([k,st,...(ALIAS[k]||[])])].filter(x=>x.length>=3||/\d/.test(x))}
-function compile(){
- const segs=[],streets=new Map(),groupEnd=[];
- S.route.groups.forEach((g,gi)=>{g.segs.forEach((s,si)=>{const o={gi,si,seg:s,toks:parseSpec(s.spec),idx:segs.length};segs.push(o);
-  if(!streets.has(s.street))streets.set(s.street,{name:s.street,segs:[]});streets.get(s.street).segs.push(o)});groupEnd[gi]=segs.length-1});
- const keys=[];for(const name of streets.keys())for(const key of keysFor(name))keys.push({key,name});
- keys.sort((a,b)=>b.key.length-a.key.length);
- C={segs,streets,keys,groupEnd,names:[...streets.keys()]};
- if(ADDR)buildIdx();
-}
-compile();
-
-function resolve(street,num,active){
- const info=C.streets.get(street);
- if(!info)return{idx:1e6,pos:0,gi:Math.max(0,C.groupEnd.length-1),flag:'street'};
- let cands=info.segs.filter(active);if(!cands.length)cands=info.segs;
- const h=parseNum(num);let best=null;
- for(const o of cands)o.toks.forEach((t,ti)=>{const m=matchTok(t,h,o.seg.mode);if(m&&(!best||m.pr>best.pr))best={pr:m.pr,idx:o.idx,gi:o.gi,pos:ti*1e7+m.pos}});
- if(best)return best;
- let fb=null;
- if(h)for(const o of cands)o.toks.forEach((t,ti)=>{for(const a of anchors(t)){const d=Math.abs(a-h.n);if(!fb||d<fb.d)fb={d,idx:o.idx,gi:o.gi,pos:ti*1e7+9e6+numVal(h)}}});
- if(!fb){const o=cands[0];fb={idx:o.idx,gi:o.gi,pos:-1}}
- fb.flag='num';return fb;
-}
-
-/* ============================== ПЛАН ДНЯ ============================== */
-let ver=0,P=null,Pv=-1;const dirty=()=>{ver++};
-function plan(){
- if(P&&Pv===ver)return P;
- const d=S.day,present=new Set(d.parcels.filter(p=>p.street).map(p=>p.street));
- const active=o=>{const c=o.seg.cond;if(!c||!c.street)return true;const has=present.has(c.street);return c.type==='not'?!has:has};
- const map=new Map(),noaddr=[];
- for(const p of d.parcels){if(!p.street){noaddr.push(p);continue}
-  const key=p.street+'|'+(p.num||'?');let st=map.get(key);
-  if(!st){st={key,street:p.street,num:p.num,parcels:[],res:resolve(p.street,p.num,active)};map.set(key,st)}st.parcels.push(p)}
- const stops=[...map.values()];
- for(const st of stops){
-  st.todo=st.parcels.filter(p=>p.st==='todo').length;st.dn=st.parcels.filter(p=>p.st==='done').length;st.aw=st.parcels.filter(p=>p.st==='aw').length;
-  st.jump=Math.max(0,...st.parcels.map(p=>p.jump||0));st.defer=Math.max(0,...st.parcels.map(p=>p.defer||0));
-  st.ord=st.defer&&st.todo?[C.groupEnd[st.res.gi]+.5,st.defer]:[st.res.idx,st.res.pos];
- }
- stops.sort((a,b)=>a.ord[0]-b.ord[0]||a.ord[1]-b.ord[1]||numVal(parseNum(a.num))-numVal(parseNum(b.num)));
- const todo=stops.filter(s=>s.todo);
- const jumped=todo.filter(s=>s.jump).sort((a,b)=>b.jump-a.jump)[0];
- const current=jumped||todo[0]||null;
- const upcoming=current?[current,...todo.filter(s=>s!==current)]:[];
- const total=d.parcels.length,processed=d.parcels.filter(p=>p.st!=='todo').length,awizo=d.parcels.filter(p=>p.st==='aw').length;
- const times=d.parcels.filter(p=>p.st!=='todo'&&p.t).map(p=>p.t).sort((a,b)=>a-b);
- const start=d.started||times[0]||0,last=times[times.length-1]||0;
- const ends=times.filter((_,i)=>(i+1)%10===0);
- const blockDur=ends.map((e,i)=>e-(i?ends[i-1]:start));
+/* ========== МАПА І МАРШРУТ ========== */
+let MAPD=null,ROUTE=null,ROUTEsig='',P=null,MP=null;
+function routeSig(){const a=S.day.parcels.filter(p=>p.st!=='gone'&&p.k).map(p=>[p.id,p.k,p.num,p.urgent?1:0,p.count||1]);return JSON.stringify([a,S.cfg.pickups,S.cfg.post,S.cfg.walkMin])}
+function getRoute(){if(!MAPD)return null;const sig=routeSig();if(ROUTE&&sig===ROUTEsig)return ROUTE;
+ const list=S.day.parcels.filter(p=>p.st!=='gone'&&p.k).map(p=>({k:p.k,num:p.num,raw:p.raw,urgent:!!p.urgent,count:p.count||1,pid:p.id}));
+ try{ROUTE=E.build(list,{pickups:S.cfg.pickups,post:S.cfg.post,walkMin:S.cfg.walkMin})}catch(e){console.error(e);ROUTE={stops:[],unknown:[],nParcels:0}}
+ ROUTEsig=sig;ROUTE.stops.forEach(s=>s.pids=s.parcels.map(p=>p.pid));ROUTE.outIds=new Set(ROUTE.unknown.filter(p=>p.out).map(p=>p.pid));ROUTE.unkIds=new Set(ROUTE.unknown.filter(p=>!p.out).map(p=>p.pid));
+ return ROUTE}
+const byId=id=>S.day.parcels.find(p=>p.id===id);
+/* план дня: порядок зупинок з урахуванням «пізніше», статуси, лічильники */
+function plan(){const R=getRoute();if(!R)return null;
+ const def=new Set(S.day.defer||[]);
+ const st=R.stops.map((s,i)=>{const ps=s.pids.map(byId).filter(Boolean);const todo=ps.filter(p=>p.st==='todo');
+  const done=s.via||(!todo.length&&(ps.length>0||!!S.day.visited[s.id]));return{s,i,ps,todo,done,def:def.has(s.id)}});
+ const order=st.filter(x=>!x.def).concat((S.day.defer||[]).map(id=>st.find(x=>x.s.id===id)).filter(x=>x&&x.def));
+ const real=order.filter(x=>!x.s.via);real.forEach((x,i)=>x.no=i+1);
+ const cur=order.find(x=>!x.done)||null;
+ const all=S.day.parcels.filter(p=>p.st!=='gone');const total=all.reduce((a,p)=>a+(p.count||1),0);
+ const ev=[];all.forEach(p=>{if((p.st==='done'||p.st==='awizo')&&p.t)for(let k=0;k<(p.count||1);k++)ev.push(p.t)});ev.sort((a,b)=>a-b);
+ const processed=ev.length,delivered=all.filter(p=>p.st==='done').reduce((a,p)=>a+(p.count||1),0),awizo=all.filter(p=>p.st==='awizo').reduce((a,p)=>a+(p.count||1),0);
+ const start=S.day.started||ev[0]||0;const ends=ev.filter((_,i)=>(i+1)%10===0);const blockDur=ends.map((e,i)=>e-(i?ends[i-1]:start));
  const nBlocks=Math.max(1,Math.ceil(total/10)),curBlock=Math.min(nBlocks,Math.floor(processed/10)+1);
- const live=current?now():last;
- const el=start?live-start:0;
- const rate=processed>=3&&el>=6e5?processed/(el/36e5):0;
- const eta=current&&rate?now()+(total-processed)/rate*36e5:0;
- const segCount={};for(const st of stops)segCount[st.res.idx]=(segCount[st.res.idx]||0)+st.parcels.length;
- const stopsDone=stops.filter(s=>!s.todo).length;
- P={stops,todo,upcoming,current,noaddr,total,processed,awizo,start,last,blockDur,nBlocks,curBlock,rate,eta,el,segCount,stopsDone};Pv=ver;return P;
-}
+ const el=start?now()-start:0;const rate=processed>=3&&el>=6e5?processed/(el/36e5):0;const eta=rate&&processed<total?now()+(total-processed)/rate*36e5:0;
+ const noaddr=S.day.parcels.filter(p=>p.st!=='gone'&&(!p.k||R.unkIds.has(p.id)));const out=S.day.parcels.filter(p=>p.st!=='gone'&&R.outIds.has(p.id));
+ P={R,st,order,real,cur,total,processed,delivered,awizo,start,blockDur,nBlocks,curBlock,rate,eta,noaddr,out,left:total-processed};return P}
+const toLL=xy=>MAPD?[MAPD.o[0]-xy[1]/MAPD.o[3],MAPD.o[1]+xy[0]/MAPD.o[2]]:null;
+const fromLL=(lat,lon)=>[(lon-MAPD.o[1])*MAPD.o[2],-(lat-MAPD.o[0])*MAPD.o[3]];
 
-/* ============================== РОЗПІЗНАВАННЯ АДРЕС ============================== */
-function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const m=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=m[0];m[0]=i;for(let j=1;j<=b.length;j++){const t=m[j];m[j]=Math.min(m[j]+1,m[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return m[b.length]}
-function findStreet(L,exact){
- const W=' '+L+' ';
- for(const k of C.keys){const i=W.indexOf(' '+k.key+' ');if(i>=0)return{name:k.name,i,len:k.key.length}}
- if(exact)return null;
- const words=L.split(' ');let fb=null;
- words.forEach((w,wi)=>{if(w.length<5||/\d/.test(w))return;for(const k of C.keys){const kw=k.key.split(' ').pop();if(kw.length<5)continue;const d=lev(w,kw);const lim=kw.length>=9?2:1;
-  if(d<=lim&&(!fb||d<fb.d)){const i=W.indexOf(' '+w+' ');fb={d,name:k.name,i,len:w.length}}}});
- return fb;
+/* ========== РАДАР ========== */
+const cv=$('#radar'),ctx=cv.getContext('2d');let W=0,H=0,DPR=1;
+const V={cx:0,cy:0,s:1,manual:false,key:''};
+function decode(a,from){const o=[];let x=0,y=0;for(let i=from;i<a.length;i+=2){x+=a[i];y+=a[i+1];o.push(x,y)}return o}
+function toPath(list,close){const p=new Path2D();for(const q of list){p.moveTo(q[0],q[1]);for(let i=2;i<q.length;i+=2)p.lineTo(q[i],q[i+1]);if(close)p.closePath()}return p}
+function prepMap(d){const roads=d.roads.map(r=>({c:r[0],name:r[1],pts:decode(r,3)}));const byC=[[],[],[],[],[],[]];roads.forEach(r=>byC[r.c].push(r.pts));
+ const labels=[];for(const r of roads){if(!r.name||r.c>3)continue;let best=null;for(let i=0;i<r.pts.length-2;i+=2){const dx=r.pts[i+2]-r.pts[i],dy=r.pts[i+3]-r.pts[i+1],l=Math.hypot(dx,dy);if(!best||l>best.l)best={l,x:(r.pts[i]+r.pts[i+2])/2,y:(r.pts[i+1]+r.pts[i+3])/2,a:Math.atan2(dy,dx)}}
+  if(best&&best.l>25){if(best.a>Math.PI/2)best.a-=Math.PI;if(best.a<-Math.PI/2)best.a+=Math.PI;labels.push({...best,name:r.name.replace(/^(Generała|Pułkownika|Księdza|Aleje|Aleja) /,'')})}}
+ labels.sort((a,b)=>b.l-a.l);
+ MP={bld:toPath(d.bld.map(b=>decode(b,0)),true),green:toPath(d.green.map(g=>decode(g,0)),true),rail:toPath(d.rail.map(r=>decode(r,0)),false),r:byC.map(l=>toPath(l,false)),labels,addr:d.addr.map(a=>({x:a[0],y:a[1],hn:a[2]}))}}
+function resize(){const r=cv.getBoundingClientRect();DPR=Math.min(2.5,devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.max(1,W*DPR);cv.height=Math.max(1,H*DPR);autoFit(true);draw()}
+addEventListener('resize',()=>setTimeout(resize,60));
+const sx=x=>(x-V.cx)*V.s+W/2,sy=y=>(y-V.cy)*V.s+H/2,mx=X=>(X-W/2)/V.s+V.cx,my=Y=>(Y-H/2)/V.s+V.cy;
+const full=()=>document.body.classList.contains('full');
+const R0=()=>full()?Math.hypot(W,H):Math.min(W,H)/2-6;
+function autoFit(force){if(!P||!P.cur||(V.manual&&!force))return;const pts=[];const i0=P.order.indexOf(P.cur);
+ for(const x of P.order.slice(i0,i0+4))if(x.s.xy&&!x.s.via)pts.push(x.s.xy);if(ME&&now()-ME.t<120000)pts.push(ME.xy);
+ if(!pts.length)return;const c=pts[0];let r=120;for(const p of pts)r=Math.max(r,Math.hypot(p[0]-c[0],p[1]-c[1]));
+ const rad=full()?Math.min(W,H)/2-30:R0()-24;V.cx=c[0];V.cy=c[1];V.s=Math.max(.25,Math.min(5,rad/Math.min(r*1.1,1600)));if(!pts.slice(1).length)V.s=Math.min(3,Math.max(V.s,1.6))}
+let raf=0;const draw=()=>{if(!raf)raf=requestAnimationFrame(paint)};
+let pulse=0;
+function paint(){raf=0;if(!MP||!W)return;const s=V.s,rad=R0(),cx0=W/2,cy0=H/2,isFull=full();
+ ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
+ ctx.save();if(!isFull){ctx.beginPath();ctx.arc(cx0,cy0,rad,0,7);ctx.clip()}
+ ctx.fillStyle='#242A2E';ctx.fillRect(0,0,W,H);
+ ctx.setTransform(DPR*s,0,0,DPR*s,DPR*(W/2-V.cx*s),DPR*(H/2-V.cy*s));const px=v=>v/s;ctx.lineCap='round';ctx.lineJoin='round';
+ ctx.fillStyle='#2B3D2C';ctx.fill(MP.green);ctx.fillStyle='#343B42';ctx.fill(MP.bld);
+ ctx.strokeStyle='#4A4F57';ctx.lineWidth=px(1.5);ctx.setLineDash([px(6),px(4)]);ctx.stroke(MP.rail);ctx.setLineDash([]);
+ const RW=[15,11,8,5,0,3];
+ for(const c of [5,3,2,1,0]){ctx.strokeStyle='#14171A';ctx.lineWidth=Math.max(px(2.6),RW[c]+px(2.5));ctx.stroke(MP.r[c])}
+ for(const c of [5,3,2,1,0]){ctx.strokeStyle=c===0?'#C9C2A2':c===1?'#B9BDC3':'#8E949C';ctx.lineWidth=Math.max(px(1.4),RW[c]);ctx.stroke(MP.r[c])}
+ ctx.setTransform(DPR,0,0,DPR,0,0);
+ if(s>1.3){ctx.font=`600 ${s>2.4?12:10}px Inter,system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#8B919A';
+  for(const a of MP.addr){const X=sx(a.x),Y=sy(a.y);if(X<-20||Y<-20||X>W+20||Y>H+20)continue;ctx.fillText(a.hn,X,Y)}}
+ ctx.font='700 12px Inter,system-ui';ctx.textAlign='center';ctx.textBaseline='middle';const used=[];
+ for(const l of MP.labels){const X=sx(l.x),Y=sy(l.y);if(X<0||Y<0||X>W||Y>H)continue;const w=ctx.measureText(l.name).width;if(w>l.l*V.s*1.3&&V.s<3)continue;
+  if(used.some(u=>Math.abs(u[0]-X)<w/2+30&&Math.abs(u[1]-Y)<22))continue;used.push([X,Y]);
+  ctx.save();ctx.translate(X,Y);ctx.rotate(l.a);ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.strokeText(l.name,0,0);ctx.fillStyle='#E8E8E8';ctx.fillText(l.name,0,0);ctx.restore()}
+ if(P){const i0=P.cur?P.order.indexOf(P.cur):P.order.length;
+  // маршрут: до поточної і 3 наступні — жовтим
+  P.order.forEach((x,i)=>{const L=x.s.leg;if(!L||L.pts.length<2||x.def)return;if(i<i0||i>i0+3)return;
+   const p=L.pts;ctx.beginPath();ctx.moveTo(sx(p[0][0]),sy(p[0][1]));for(let k=1;k<p.length;k++)ctx.lineTo(sx(p[k][0]),sy(p[k][1]));
+   ctx.strokeStyle='#000';ctx.lineWidth=i===i0?8:6;ctx.stroke();ctx.strokeStyle=i===i0?'#FFD100':'rgba(255,209,0,.55)';ctx.lineWidth=i===i0?5:3.5;ctx.stroke()});
+  // мітки
+  const blips=[];P.order.forEach((x,i)=>{if(!x.s.xy||x.s.via)return;blips.push({x,i})});
+  for(const {x,i} of blips){if(x.done){const X=sx(x.s.xy[0]),Y=sy(x.s.xy[1]);ctx.beginPath();ctx.arc(X,Y,3.5,0,7);ctx.fillStyle='#5B6169';ctx.fill()}}
+  for(const {x,i} of blips.slice().reverse()){if(x.done)continue;const X=sx(x.s.xy[0]),Y=sy(x.s.xy[1]);if(X<-30||Y<-30||X>W+30||Y>H+30)continue;
+   const isCur=x===P.cur,near=i>i0&&i<=i0+3;
+   if(isCur){const r=13+3*Math.sin(pulse);ctx.beginPath();ctx.arc(X,Y,r+6,0,7);ctx.fillStyle='rgba(226,0,26,.25)';ctx.fill()}
+   const r=isCur?13:near?10:6;
+   if(x.s.pick&&!x.ps.length){ctx.fillStyle='#FFD100';ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.fillRect(X-r,Y-r,2*r,2*r);ctx.strokeRect(X-r,Y-r,2*r,2*r)}
+   else{ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.fillStyle=isCur?'#E2001A':x.s.urgent?'#FF5A6A':'#fff';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#000';ctx.stroke()}
+   if(r>=10){ctx.font=`800 ${r>11?12:11}px Inter,system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=isCur?'#fff':'#000';ctx.fillText(x.s.pick&&!x.ps.length?'Ż':String(x.no||''),X,Y+.5)}}}
+ // я
+ if(ME){const X=sx(ME.xy[0]),Y=sy(ME.xy[1]);ctx.save();ctx.translate(X,Y);ctx.rotate((ME.h||0)*Math.PI/180);ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(8,9);ctx.lineTo(0,5);ctx.lineTo(-8,9);ctx.closePath();ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#000';ctx.stroke();ctx.restore()}
+ ctx.restore();
+ if(!isFull){ctx.beginPath();ctx.arc(cx0,cy0,rad,0,7);ctx.lineWidth=7;ctx.strokeStyle='#000';ctx.stroke();ctx.lineWidth=2;ctx.strokeStyle='#5E646C';ctx.beginPath();ctx.arc(cx0,cy0,rad-4.5,0,7);ctx.stroke();
+  ctx.font='800 13px Inter,system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.beginPath();ctx.arc(cx0,cy0-rad,10,0,7);ctx.fillStyle='#000';ctx.fill();ctx.fillStyle='#fff';ctx.fillText('N',cx0,cy0-rad+.5)}
 }
-function parseLine(raw){
- let s=String(raw);
- const track=(s.match(/\b[A-Z]{0,2}\d{12,}[A-Z]{0,2}\b/i)||[])[0]||'';
- s=s.replace(/\b[A-Z]{0,2}\d{12,}[A-Z]{0,2}\b/gi,' ').replace(/\b\d{2}-\d{3}\b/g,' ');
- let count=1;const cm=s.match(/(?:^|\s)[x×]\s?(\d{1,2})\b|\b(\d{1,2})\s?(?:x|×|szt\.?)(?=\s|$)/i);
- if(cm){count=+(cm[1]||cm[2])||1;s=s.replace(cm[0],' ')}
- let L=norm(s).replace(/\b(warszawa|ursus|polska)\b/g,' ').replace(/\s+/g,' ').trim();
- const f=findStreet(L);
- if(!f)return{street:null,num:'',count,raw:String(raw).trim(),track};
- const after=(' '+L+' ').slice(f.i+f.len+1),before=(' '+L+' ').slice(0,f.i);
- const re=/(?:^|\s)(\d{1,4})(?:\s?([a-l])(?![a-z]))?(?=\s|$)/;
- const m=after.match(re)||before.match(re);
- return{street:f.name,num:m?(m[1]+(m[2]||'').toUpperCase()):'',count,raw:String(raw).trim(),track};
-}
+setInterval(()=>{pulse+=.5;if(UIv==='drive'&&P&&P.cur)draw()},120);
+/* жести на радарі */
+const ptrs=new Map();let pinch=null,down=null;
+const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}const q=pos(e);ptrs.set(e.pointerId,q);down={...q,t:now()};
+ if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s:V.s,mx:mx((a.x+b.x)/2),my:my((a.y+b.y)/2)}}});
+cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const ox=p.x,oy=p.y,q=pos(e);p.x=q.x;p.y=q.y;
+ if(ptrs.size===2&&pinch){const [a,b]=[...ptrs.values()];V.s=Math.max(.2,Math.min(8,pinch.s*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));V.cx=pinch.mx-((a.x+b.x)/2-W/2)/V.s;V.cy=pinch.my-((a.y+b.y)/2-H/2)/V.s;manual();draw();return}
+ if(ptrs.size===1&&down&&Math.hypot(q.x-down.x,q.y-down.y)>4){V.cx-=(p.x-ox)/V.s;V.cy-=(p.y-oy)/V.s;manual();draw()}});
+const up=e=>{const q=pos(e);ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
+ if(down&&!ptrs.size&&Math.hypot(q.x-down.x,q.y-down.y)<6&&now()-down.t<400)tapMap(q);down=ptrs.size?down:null};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();const k=Math.exp(-e.deltaY*.0015),X=mx(e.offsetX),Y=my(e.offsetY);V.s=Math.max(.2,Math.min(8,V.s*k));V.cx=X-(e.offsetX-W/2)/V.s;V.cy=Y-(e.offsetY-H/2)/V.s;manual();draw()},{passive:false});
+function manual(){V.manual=true;$('#bCtr').style.display='grid'}
+$('#bCtr').onclick=()=>{V.manual=false;$('#bCtr').style.display='none';autoFit(true);draw()};
+function tapMap(q){if(!P)return;let bi=null,bd=26*26;P.order.forEach(x=>{if(!x.s.xy||x.s.via)return;const d=(sx(x.s.xy[0])-q.x)**2+(sy(x.s.xy[1])-q.y)**2;if(d<bd){bd=d;bi=x}});if(bi)stopSheet(bi)}
+$('#bFull').onclick=()=>{document.body.classList.toggle('full');hap('light');setTimeout(()=>{resize();tgBack()},30)};
+/* GPS */
+let ME=null,watch=null;
+$('#bMe').onclick=()=>{if(watch!==null){if(ME){V.cx=ME.xy[0];V.cy=ME.xy[1];V.s=Math.max(V.s,1.8);manual();draw()}return}
+ if(!navigator.geolocation){toast('Геолокація недоступна');return}
+ watch=navigator.geolocation.watchPosition(p=>{ME={xy:fromLL(p.coords.latitude,p.coords.longitude),h:p.coords.heading||0,t:now()};$('#bMe').style.color='var(--blu)';if(!V.manual)autoFit();draw()},
+  ()=>{toast('Немає доступу до геолокації');navigator.geolocation.clearWatch(watch);watch=null},{enableHighAccuracy:true,maximumAge:5000})};
 
-/* ============================== ДІЇ ============================== */
+/* ========== РОЗБІР СПИСКУ ========== */
+function addLines(text){const lines=String(text).split(/\n+/).map(s=>s.trim()).filter(Boolean);let n=0,no=0;
+ for(const ln of lines){const r=E.parseLine(ln);S.day.parcels.push({id:uid(),raw:ln,k:r.k,num:r.num,count:r.count||1,urgent:!!r.urgent,st:'todo',t:0});n++;if(!r.k||!r.num)no++}
+ save('day');return{n,no}}
+function setAddr(p,text){const r=E.parseLine(text);p.k=r.k;p.num=r.num;if(r.urgent)p.urgent=true;p.addr=text}
+const lab=p=>p.k?E.short(p.k)+' '+(p.num||'?'):(p.addr||p.raw);
+function groupP(ps){const m=new Map();for(const p of ps){const l=lab(p);const g=m.get(l)||{l,n:0,ps:[]};g.n+=p.count||1;g.ps.push(p);m.set(l,g)}return[...m.values()]}
+function stopTitle(x){if(!x.ps.length)return x.s.pick||x.s.t;const g=groupP(x.ps);const by={};for(const p of x.ps){const k=E.short(p.k);(by[k]=by[k]||[]).includes(p.num)||by[k].push(p.num)}
+ return Object.entries(by).map(([k,ns])=>k+' '+ns.join(', ')).join(' · ')}
+const nOf=x=>x.ps.reduce((a,p)=>a+(p.count||1),0);
+
+/* ========== ДІЇ ========== */
 const hap=t=>{const tg=TG();try{if(tg&&tg.HapticFeedback){if(t==='ok')tg.HapticFeedback.notificationOccurred('success');else if(t==='warn')tg.HapticFeedback.notificationOccurred('warning');else tg.HapticFeedback.impactOccurred(t||'light');return}}catch(e){}try{navigator.vibrate&&navigator.vibrate(t==='ok'?[12,40,12]:8)}catch(e){}};
-let tTimer;
-function toast(msg,undo,mark){const el=$('#toast');el.innerHTML=(mark?'<span class="dot"></span>':'')+`<span>${msg}</span>`+(undo?'<button>Скасувати</button>':'');
- if(undo)el.querySelector('button').onclick=()=>{undo();el.classList.remove('on');hap('light')};
- el.classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>el.classList.remove('on'),undo?5000:2600)}
-function act(fn,msg,mark){
- const snap=JSON.stringify(S.day),before=S.day.parcels.filter(p=>p.st!=='todo').length;
- fn();
- const after=S.day.parcels.filter(p=>p.st!=='todo').length;
- if(!S.day.started&&after>before)S.day.started=now();
- save('day');render();
+let tT;function toast(msg,undo){const el=$('#toast');el.innerHTML=`<span>${msg}</span>`+(undo?'<button>Скасувати</button>':'');
+ if(undo)el.querySelector('button').onclick=()=>{undo();el.classList.remove('on');hap('light')};el.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>el.classList.remove('on'),undo?5000:2400)}
+let bT;function banner(a,b){$('#bnA').textContent=a;$('#bnB').textContent=b||'';$('#banner').classList.add('on');clearTimeout(bT);bT=setTimeout(()=>$('#banner').classList.remove('on'),2200)}
+function act(fn,msg){const snap=JSON.stringify(S.day);const before=plan()?P.processed:0;fn();if(!S.day.started&&S.day.parcels.some(p=>p.st==='done'||p.st==='awizo'))S.day.started=now();
+ save('day');V.manual=false;$('#bCtr').style.display='none';render();const after=P?P.processed:0;
  const undo=()=>{S.day=JSON.parse(snap);save('day');render()};
- if(after>before&&Math.floor(after/10)>Math.floor(before/10)){
-  const p=plan(),k=Math.floor(after/10),dur=p.blockDur[k-1],best=Math.min(...p.blockDur);
-  hap('ok');toast(`Блок ${k} готовий · ${fmtMin(dur)}${k>1&&dur<=best?' · найшвидший сьогодні':''}`,undo,true);
- }else if(msg)toast(msg,undo,mark);
-}
-const stopBy=k=>plan().stops.find(s=>s.key===k);
-const groupOf=st=>S.route.groups[st.res.gi]||{};
-function deliver(k){const st=stopBy(k);if(!st)return;hap('medium');act(()=>{st.parcels.forEach(p=>{if(p.st==='todo'){p.st='done';p.t=now()}delete p.jump})},`${esc(st.street)} ${esc(st.num)} ✓`)}
-function awizo(k,n){const st=stopBy(k);if(!st)return;const g=groupOf(st);let c=0;
- act(()=>{st.parcels.forEach(p=>{if(p.st==='todo'){p.st=c<n?'aw':'done';p.t=now();c++}delete p.jump})},`Awizo → <b>${esc(g.awizo||'—')}</b>`,true);hap('warn')}
-function askAwizo(k){const st=stopBy(k);if(!st)return;if(st.todo<=1)return awizo(k,1);
- let n=st.todo;const g=groupOf(st);
- sheet(`<h2>Awizo · ${esc(st.street)} ${esc(st.num)}</h2><div class="warn">Пиши на awizo: <b>${esc(g.awizo||'—')}</b></div>
-  <label class="lbl">Скільки посилок не вручено</label><div class="disp"><span class="v" id="awn">${n}</span><div class="step"><button data-x="m">−</button><button data-x="p">+</button></div></div>
-  <p class="hint">Решту буде позначено як доставлені.</p><button class="btn yel" data-x="ok" style="margin-top:14px">Awizo</button>`,
-  (r,close)=>{r.addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(!x)return;const a=x.dataset.x;
-   if(a==='m'&&n>1)n--;if(a==='p'&&n<st.todo)n++;$('#awn',r).textContent=n;if(a==='ok'){close();awizo(k,n)}})})}
-function later(k){const st=stopBy(k);if(!st)return;hap('light');act(()=>{const s=++S.day.seq;st.parcels.forEach(p=>{p.defer=s;delete p.jump})},`${esc(st.street)} ${esc(st.num)} → в кінець частини`)}
-function jumpNow(k){const st=stopBy(k);if(!st)return;act(()=>{const s=++S.day.seq;st.parcels.forEach(p=>{p.jump=s})},`Зараз: ${esc(st.street)} ${esc(st.num)}`)}
-function reopen(k){const st=stopBy(k);if(!st)return;act(()=>{st.parcels.forEach(p=>{p.st='todo';p.t=0})},'Повернуто в роботу')}
-function addParcels(street,num,count=1,raw=''){for(let i=0;i<count;i++)S.day.parcels.push({id:uid(),street,num:num||'',st:'todo',t:0,raw,at:now()});
- if(street&&num){const f=S.freq[street]=S.freq[street]||{};f[num]=(f[num]||0)+count}}
-function openMap(street,num){
- const q=`${street} ${num||''}, Warszawa`.replace(/\s+/g,' ').trim(),e=encodeURIComponent(q);
- const url=S.cfg.map==='google'?`https://www.google.com/maps/search/?api=1&query=${e}`:S.cfg.map==='apple'?`https://maps.apple.com/?q=${e}&sll=${CENTER}`:`om://search?query=${e}&cll=${CENTER}&locale=pl`;
+ if(P&&Math.floor(after/10)>Math.floor(before/10)){const k=Math.floor(after/10),dur=P.blockDur[k-1],best=Math.min(...P.blockDur);hap('ok');banner(`Блок ${k} ✓`,fmtMin(dur)+(k>1&&dur<=best?' · рекорд дня':''));toast(`Блок ${k} закрито`,undo)}
+ else if(P&&!P.cur&&P.total){hap('ok');banner('Район закрито','Всі зупинки пройдено');toast(msg||'Готово',undo)}
+ else if(msg)toast(msg,undo)}
+function deliverStop(x){hap('medium');act(()=>{x.ps.forEach(p=>{if(p.st==='todo'){p.st='done';p.t=now()}});S.day.visited[x.s.id]=now();S.day.defer=(S.day.defer||[]).filter(i=>i!==x.s.id)},`${esc(stopTitle(x))} ✓`)}
+function awizoStop(x){hap('medium');act(()=>{x.ps.forEach(p=>{if(p.st==='todo'){p.st='awizo';p.t=now()}});S.day.visited[x.s.id]=now();S.day.defer=(S.day.defer||[]).filter(i=>i!==x.s.id)},'Авізо')}
+function laterStop(x){act(()=>{S.day.defer=(S.day.defer||[]).filter(i=>i!==x.s.id).concat(x.s.id)},'Перенесено в кінець')}
+function cycle(p){act(()=>{if(p.st==='todo'){p.st='done';p.t=now()}else if(p.st==='done'){p.st='awizo';p.t=now()}else{p.st='todo';p.t=0}})}
+function navTo(x){const ll=toLL(x.s.xy);if(!ll)return;const [la,lo]=ll.map(v=>v.toFixed(6));const n=S.cfg.nav;
+ const url=n==='om'?`om://map?ll=${la},${lo}&n=${encodeURIComponent(stopTitle(x))}`:n==='apple'?`https://maps.apple.com/?daddr=${la},${lo}&dirflg=d`:`https://www.google.com/maps/dir/?api=1&destination=${la},${lo}&travelmode=driving`;
  const tg=TG();if(tg&&/^https/.test(url))tg.openLink(url);else location.href=url}
-function copy(t){try{navigator.clipboard.writeText(t).then(()=>toast('Скопійовано'),()=>toast('Не вдалося скопіювати'))}catch(e){toast('Не вдалося скопіювати')}}
 
-/* ============================== ШТОРКА ============================== */
+/* ========== ЕКРАН «ТРАСА» ========== */
+let UIv='drive',showAll=false;
+function renderDrive(){const el=$('#mission');
+ if(!P){el.innerHTML='';return}
+ $('#hClock').textContent=hm(now());$('#hMoney').textContent=`${P.processed}/${P.total}`;$('#hBlk').textContent=P.total?`Блок ${P.curBlock}/${P.nBlocks}`:'';
+ $('#hEta').textContent=P.eta?'фініш ~'+hm(P.eta):P.rate?'':'';
+ if(!P.total){el.innerHTML=`<div class="empty"><span class="hud">Нема посилок</span>Вставте ранковий список у «Посилки» — маршрут збудується сам.<br><br><button class="btn y" id="goP" style="width:100%">Додати посилки</button></div>`;$('#goP').onclick=()=>go('parcels');return}
+ let h='';const x=P.cur;
+ if(!x){h+=`<div class="empty"><span class="hud" style="color:var(--grn)">Район закрито</span>${P.delivered} доставлено · ${P.awizo} авізо${P.start?' · '+fmtMin(now()-P.start):''}</div>`}
+ else{const i0=P.order.indexOf(x);const prevBlk=blockName(x.s);
+  h+=`<div class="card"><div class="kick"><span>Зупинка ${x.no}/${P.real.length} · ${esc(prevBlk)}</span>${x.s.urgent?'<span class="u">до 12:00</span>':''}</div>
+  <div class="hud ttl">${esc(stopTitle(x))}</div>
+  ${x.s.t&&x.ps.length?`<div class="desc">${esc(x.s.t)}${x.s.note?' · '+esc(x.s.note):''}${x.s.brk?' · ☕ перерва':''}</div>`:x.s.note?`<div class="desc">${esc(x.s.note)}</div>`:''}
+  ${x.s.pick?`<div class="pick">■ ${esc(x.s.pick)} — забрати посилки</div>`:''}
+  ${x.ps.length?`<div class="chips">${x.ps.map(p=>`<button class="chip ${p.st==='done'?'done':p.st==='awizo'?'awizo':''}" data-p="${p.id}">${p.st==='done'?'✓ ':p.st==='awizo'?'A ':''}${esc(p.num||'?')}${(p.count||1)>1?' ×'+p.count:''}${x.ps.some(q=>q.k!==p.k)?`<small>${esc(E.short(p.k))}</small>`:''}${p.urgent?'<small style="color:var(--red)">12:00</small>':''}</button>`).join('')}</div>`:''}
+  <div class="acts"><button class="btn go" id="aDone">✓ ${x.ps.length?'Доставлено':'Заїхав'}${nOf(x)>1?' ('+x.todo.reduce((a,p)=>a+(p.count||1),0)+')':''}</button><button class="btn" id="aAw">Авізо</button><button class="btn y" id="aNav">➤ Їхати</button></div>
+  <div class="acts2"><button class="btn" id="aLater">Пізніше</button><button class="btn" id="aInfo">Деталі</button><button class="btn" id="aNote">✎ Не так</button></div></div>`;
+  const next=P.order.slice(i0+1).filter(y=>!y.done&&!y.s.via);
+  h+=`<div class="sect"><span>Далі</span><span>${next.length} зуп.</span></div>`;
+  const lim=showAll?next.length:Math.min(next.length,8);
+  h+=next.slice(0,lim).map(y=>rowHtml(y)).join('');
+  if(next.length>lim)h+=`<button class="more" id="more">Показати всі ${next.length}</button>`;}
+ const done=P.order.filter(y=>y.done&&!y.s.via);
+ if(done.length)h+=`<div class="sect"><span>Пройдено</span><span>${done.length}</span></div>`+done.slice(-5).reverse().map(y=>rowHtml(y)).join('');
+ el.innerHTML=h;
+ if(x){$('#aDone').onclick=()=>deliverStop(x);$('#aAw').onclick=()=>{if(!x.todo.length){toast('Нема посилок для авізо');return}awizoStop(x)};$('#aNav').onclick=()=>navTo(x);$('#aLater').onclick=()=>laterStop(x);$('#aInfo').onclick=()=>stopSheet(x);$('#aNote').onclick=()=>noteSheet(x);
+  el.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{hap('light');cycle(byId(b.dataset.p))})}
+ el.querySelectorAll('.row').forEach(b=>b.onclick=()=>{const y=P.order.find(z=>z.s.id===b.dataset.s);if(y)stopSheet(y)});
+ const m=$('#more');if(m)m.onclick=()=>{showAll=true;renderDrive()}}
+function rowHtml(y){const L=y.s.leg;const d=L?(L.m<1000?Math.round(L.m)+' м':(L.m/1000).toFixed(1)+' км'):'';
+ return `<button class="row${y.s.pick&&!y.ps.length?' pk':''}${y.done?' done':''}${y.s.urgent?' urg':''}" data-s="${esc(y.s.id)}"><span class="n">${y.done?'✓':y.s.pick&&!y.ps.length?'Ż':y.no}</span><span class="x"><b>${esc(stopTitle(y))}</b><small>${y.s.pick?'■ '+esc(y.s.pick)+' · ':''}${esc(y.ps.length?y.s.t:'забрати посилки')}${y.def?' · пізніше':''}</small></span><span class="m"><b>${nOf(y)||''}</b>${d}</span></button>`}
+const BLK=[['jer224','22C · Jerozolimskie'],['apt2','22C · Apartamentowa'],['bw3','22B · BW / 1 Maja'],['sos16','22B · Sosnkowskiego'],['bod18','22B · Bodycha'],['web','22B · Павутина'],['cie','22B · Cierlicka / BW'],['pia2','22B · Piastowska'],['regh','22B · Regulska / Górna'],['post','Пошта'],['dw29','22C · Skoroszewska']];
+let ORDER=null;function blockName(s){if(!ORDER){ORDER=[];const w=a=>a.forEach(x=>{if(x.if){w(x.then);w(x.else||[])}else if(x.opt)w(x.opt);else ORDER.push(x.id||x.dyn)});w(E.PROGRAM)}
+ const i=ORDER.indexOf(String(s.id).split('.')[0]);let b='';for(const [k,t] of BLK)if(ORDER.indexOf(k)<=i)b=t;return b}
+
+/* ========== ШТОРКИ ========== */
 const stack=[];
-function sheet(html,mount,onClose){
- const bg=document.createElement('div');bg.className='sbg';const el=document.createElement('div');el.className='sheet';el.innerHTML='<div class="grab"></div>'+html;
- document.body.append(bg,el);requestAnimationFrame(()=>{bg.classList.add('on');el.classList.add('on')});
- const close=()=>{const i=stack.indexOf(close);if(i<0)return;stack.splice(i,1);onClose&&onClose(el);bg.classList.remove('on');el.classList.remove('on');setTimeout(()=>{bg.remove();el.remove()},280);tgBack()};
- bg.onclick=close;stack.push(close);tgBack();
- el.addEventListener('click',e=>{const s=e.target.closest('.segc[data-pick] button');if(s){s.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===s))}});
- mount&&mount(el,close);return close}
-function tgBack(){const tg=TG();if(!tg||!tg.BackButton)return;stack.length?tg.BackButton.show():tg.BackButton.hide()}
+function openSheet(html,bind){$('#sheet').innerHTML=html;$('#sheet').classList.add('on');$('#scrim').classList.add('on');stack.push(closeSheet);tgBack();bind&&bind($('#sheet'))}
+function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on');stack.pop();tgBack()}
+$('#scrim').onclick=()=>closeSheet();
+function tgBack(){const tg=TG();if(!tg||!tg.BackButton)return;(stack.length||full())?tg.BackButton.show():tg.BackButton.hide()}
+function stopSheet(x){const L=x.s.leg;
+ openSheet(`<div class="kick"><span>${x.s.via?'проїзд':'Зупинка '+(x.no||'')} · ${esc(blockName(x.s))}</span>${x.done?'<span style="color:var(--grn)">пройдено</span>':''}</div>
+ <h3 class="hud">${esc(stopTitle(x))}</h3><div class="desc">${esc(x.s.t)}${L?` · ${L.m<1000?Math.round(L.m)+' м':(L.m/1000).toFixed(1)+' км'} від попередньої`:''}</div>
+ ${x.s.pick?`<div class="pick">■ ${esc(x.s.pick)}</div>`:''}
+ ${x.ps.map(p=>`<button class="prow" data-p="${p.id}"><span class="x"><b>${esc(lab(p))}${(p.count||1)>1?' ×'+p.count:''}</b><small>${esc(p.raw)}${p.urgent?' · до 12:00':''}</small></span>${stTag(p)}</button>`).join('')}
+ <div class="grid"><button class="btn go" data-a="done">✓ ${x.ps.length?'Доставлено':'Заїхав'}</button><button class="btn y" data-a="nav">➤ Навігація</button>
+ <button class="btn" data-a="show">На мапі</button><button class="btn" data-a="later">Пізніше</button>
+ ${x.done?'<button class="btn" data-a="undo">Повернути в маршрут</button>':''}<button class="btn" data-a="note">✎ Тут не так</button></div>`,sh=>{
+  sh.querySelectorAll('.prow').forEach(b=>b.onclick=()=>{closeSheet();parcelSheet(byId(b.dataset.p))});
+  sh.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;closeSheet();
+   if(a==='done')deliverStop(x);else if(a==='nav')navTo(x);else if(a==='later')laterStop(x);else if(a==='note')noteSheet(x);
+   else if(a==='show'){go('drive');V.cx=x.s.xy[0];V.cy=x.s.xy[1];V.s=Math.max(V.s,2.2);manual();draw()}
+   else if(a==='undo')act(()=>{x.ps.forEach(p=>{p.st='todo';p.t=0});delete S.day.visited[x.s.id]},'Повернуто')})})}
+const stTag=p=>p.st==='done'?'<span class="tag done">доставлено</span>':p.st==='awizo'?'<span class="tag awizo">авізо</span>':p.st==='gone'?'<span class="tag gone">прибрано</span>':p.urgent?'<span class="tag urg">до 12</span>':'';
+function parcelSheet(p){if(!p)return;
+ openSheet(`<div class="kick"><span>Посилка</span>${stTag(p)}</div><h3 class="hud">${esc(lab(p))}</h3><div class="desc">${esc(p.raw)}</div>
+ <label class="desc" style="display:block;margin-top:8px">Адреса (вулиця і номер)</label><div class="inrow"><input class="inp" id="pa" value="${esc(p.k?E.short(p.k)+' '+p.num:'')}" placeholder="напр. Sosnkowskiego 5C"><button class="btn y" id="ps" style="width:90px">OK</button></div>
+ <div class="desc" id="pHint"></div>
+ <div class="cnt"><span class="desc" style="flex:1">Кількість</span><button id="cm">−</button><b id="cn">${p.count||1}</b><button id="cp">+</button></div>
+ <label class="chk"><input type="checkbox" id="pu" ${p.urgent?'checked':''}>Доставка до 12:00</label>
+ <div class="grid">${p.st!=='done'?'<button class="btn go" data-s="done">✓ Доставлено</button>':''}${p.st!=='awizo'?'<button class="btn" data-s="awizo">Авізо</button>':''}
+ ${p.st!=='todo'?'<button class="btn" data-s="todo">Повернути в маршрут</button>':''}${p.st!=='gone'?'<button class="btn red" data-s="gone">Клієнт подзвонив — прибрати</button>':''}</div>`,sh=>{
+  const hint=()=>{const r=E.parseLine($('#pa').value);$('#pHint').textContent=$('#pa').value.trim()?(r.k?`→ ${E.N[r.k]} ${r.num||'(без номера)'}`:'Вулицю не впізнано — перевірте написання'):''};
+  $('#pa').oninput=hint;hint();
+  $('#ps').onclick=()=>{const v=$('#pa').value.trim();if(!v)return;act(()=>setAddr(p,v),'Адресу збережено');closeSheet()};
+  $('#cm').onclick=()=>{p.count=Math.max(1,(p.count||1)-1);$('#cn').textContent=p.count;save('day');ROUTE=null;render()};
+  $('#cp').onclick=()=>{p.count=(p.count||1)+1;$('#cn').textContent=p.count;save('day');ROUTE=null;render()};
+  $('#pu').onchange=e=>{act(()=>{p.urgent=e.target.checked},e.target.checked?'До 12:00 — поставлено першою після Apartamentowa':'Звичайна доставка')};
+  sh.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const s=b.dataset.s;closeSheet();act(()=>{p.st=s;p.t=s==='todo'?0:now()},s==='gone'?'Прибрано з маршруту':s==='done'?'Доставлено':s==='awizo'?'Авізо':'Повернуто')})})}
+function noteSheet(x){openSheet(`<div class="kick"><span>Зауваження до алгоритму</span></div><h3 class="hud">${esc(x?stopTitle(x):'Загальне')}</h3>
+ <div class="desc">Як має бути? Напр.: «ця зупинка має бути після…», «стою біля…, звідси пішки…». Потім надішліть зауваження Claude (Ще → Зауваження).</div>
+ <textarea id="nt" rows="4" placeholder="Що не так і як треба"></textarea><div class="grid"><button class="btn y" id="ns">Зберегти</button><button class="btn" id="nx">Скасувати</button></div>`,()=>{
+  setTimeout(()=>$('#nt').focus(),250);$('#nx').onclick=closeSheet;
+  $('#ns').onclick=()=>{const t=$('#nt').value.trim();if(!t)return;const i=x?P.order.indexOf(x):-1;
+   S.notes.push({t:now(),stop:x?x.s.id:'',title:x?stopTitle(x):'Загальне',rule:x?x.s.t:'',prev:i>0?stopTitle(P.order[i-1]):'',next:x&&P.order[i+1]?stopTitle(P.order[i+1]):'',text:t});save('notes');closeSheet();toast('Зауваження збережено')}})}
 
-/* ============================== ІКОНКИ ============================== */
-const sv=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-const IC={
- drive:sv('<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/>'),
- add:sv('<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'),
- route:sv('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>'),
- stats:sv('<path d="M5 20V11M12 20V4M19 20v-6"/>'),
- pin:sv('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
- note:sv('<path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4M9 9h6M9 13h4"/>'),
- back:sv('<path d="M15 5l-7 7 7 7"/>'),
- more:sv('<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>'),
- grip:sv('<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/>'),
- x:sv('<path d="M6 6l12 12M18 6L6 18"/>'),
- chev:sv('<path d="M6 9l6 6 6-6"/>'),
-};
+/* ========== ЕКРАН «ПОСИЛКИ» ========== */
+let pFilter='all';
+function renderParcels(){const el=$('#pPage');const d=S.day;const old=d.date!==todayStr()&&d.parcels.length;
+ const ps=d.parcels;const cnt=f=>ps.filter(f).length;
+ let h=`<div class="hud h1">Посилки</div>`;
+ if(old)h+=`<div class="card" style="border-color:var(--yel)"><b>Це список за ${esc(d.date)}.</b><div class="desc">Почніть новий день — старий збережеться в «Підсумках».</div><button class="btn y" id="nd" style="width:100%">Почати новий день</button></div>`;
+ h+=`<div class="card"><div class="kick"><span>Додати списком</span></div><textarea id="bulk" rows="4" placeholder="Вставте ранковий список: один рядок — одна посилка&#10;Sosnkowskiego 5C&#10;Bodycha 34B x2&#10;Skoroszewska 2A do 12"></textarea>
+ <div class="inrow"><button class="btn go" id="addB" style="flex:1">Додати</button></div><div class="desc">«x2» — кілька, «do 12» — до 12:00, без адреси — допишете потім.</div></div>`;
+ if(P&&P.noaddr.length)h+=`<div class="sect" style="color:var(--yel)"><span>Без адреси — допишіть</span><span>${P.noaddr.length}</span></div>`+P.noaddr.map(p=>prow(p)).join('');
+ if(P&&P.out.length)h+=`<div class="sect" style="color:#FF6B78"><span>Не ваш район</span><span>${P.out.length}</span></div>`+P.out.map(p=>prow(p)).join('');
+ h+=`<div class="seg">${[['all','Усі',cnt(p=>p.st!=='gone')],['todo','Везу',cnt(p=>p.st==='todo')],['done','Готово',cnt(p=>p.st==='done'||p.st==='awizo')],['gone','Прибрані',cnt(p=>p.st==='gone')]].map(([k,t,n])=>`<button data-f="${k}" class="${pFilter===k?'on':''}">${t} ${n}</button>`).join('')}</div>`;
+ const f=pFilter==='all'?p=>p.st!=='gone':pFilter==='done'?p=>p.st==='done'||p.st==='awizo':p=>p.st===pFilter;
+ const list=ps.filter(f).slice().sort((a,b)=>lab(a).localeCompare(lab(b),'pl',{numeric:true}));
+ h+=list.length?list.map(p=>prow(p)).join(''):`<div class="empty">Порожньо</div>`;
+ if(ps.length)h+=`<button class="more" id="wipe" style="color:#FF6B78">Очистити весь список</button>`;
+ el.innerHTML=h;
+ $('#addB').onclick=()=>{const v=$('#bulk').value;if(!v.trim()){$('#bulk').focus();return}const r=addLines(v);ROUTE=null;render();hap('ok');toast(`Додано ${r.n}${r.no?` · без адреси ${r.no}`:''}`)};
+ el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{pFilter=b.dataset.f;renderParcels()});
+ el.querySelectorAll('.prow').forEach(b=>b.onclick=()=>parcelSheet(byId(b.dataset.p)));
+ const nd=$('#nd');if(nd)nd.onclick=newDayGo;
+ const w=$('#wipe');if(w)w.onclick=()=>{if(w.dataset.c){act(()=>{S.day=newDay()},'Список очищено')}else{w.dataset.c=1;w.textContent='Точно? Натисніть ще раз'}}}
+const prow=p=>`<button class="prow" data-p="${p.id}"><span class="x"><b>${esc(lab(p))}${(p.count||1)>1?' ×'+p.count:''}</b><small>${esc(p.raw)}</small></span>${stTag(p)||(!p.k?'<span class="tag no">без адреси</span>':'')}</button>`;
+function newDayGo(){const d=S.day;if(d.parcels.length){plan();S.hist.push({date:d.date,total:P.total,done:P.delivered,awizo:P.awizo,start:P.start,end:Math.max(0,...d.parcels.map(p=>p.t||0)),blocks:P.blockDur,stops:P.real.length,km:Math.round((P.R.driveM||0)/100)/10});S.hist=S.hist.slice(-60);save('hist')}
+ S.day=newDay();save('day');ROUTE=null;render();toast('Новий день')}
 
-/* ============================== ВКЛАДКА: ТРАСА ============================== */
-function blocksBar(p){let h='';for(let k=0;k<p.nBlocks;k++){const f=Math.max(0,Math.min(1,(p.processed-k*10)/Math.min(10,p.total-k*10)));h+=`<div class="blk${k===p.curBlock-1&&p.current?' cur':''}"><i style="--f:${f}"></i></div>`}return `<div class="blocks" aria-label="Блоки по 10 посилок">${h}</div>`}
-function vDrive(){
- const p=plan(),d=S.day;let h='';
- if(d.date!==todayStr()&&d.parcels.length)h+=`<div class="banner"><span>Список від <b>${fmtDate(d.date)}</b></span><button class="link" data-a="newday">Новий день</button></div>`;
- h+=`<header class="hero"><div class="hrow"><span class="lab">${esc(dayLabel())}</span><span class="lab">${p.start?fmtT(p.start):'старт —'}${p.eta?` → фініш ≈ <b style="color:var(--ink)">${fmtT(p.eta)}</b>`:''}</span></div>
-  <div class="count">${p.processed}<span>/ ${p.total}</span></div>${p.total?blocksBar(p):''}
-  ${p.total?`<div class="meta"><span>Блок <b>${p.curBlock}</b> з ${p.nBlocks}</span><span><b>${p.rate?p.rate.toFixed(1):'—'}</b> пос/год</span><span><b>${p.stops.length-p.stopsDone}</b> адрес лишилось</span>${p.awizo?`<span><b>${p.awizo}</b> awizo</span>`:''}</div>`:''}</header>`;
- if(p.noaddr.length)h+=`<div class="banner"><span><b>${p.noaddr.length}</b> ${plural(p.noaddr.length,'посилка','посилки','посилок')} без адреси</span><button class="link" data-a="goadd">Призначити</button></div>`;
- if(!p.total)return h+`<div class="empty"><div class="big">0</div><h2>Посилок ще немає</h2><p class="sub">Додайте ранковий список — порядок об’їзду складеться сам.</p><button class="btn pri" data-a="goadd">Додати посилки</button></div>`;
- if(!p.current)h+=doneCard(p);else{
-  if(!d.started)h+=`<button class="btn ink" data-a="start" style="margin-top:16px">Виїжджаю · ${fmtT(now())}</button>`;
-  h+=stopCard(p);
- }
- const nxt=p.upcoming.slice(1,6);
- if(nxt.length){h+=`<div class="sect"><h3>Далі</h3><span class="lab">${p.upcoming.length-1} ${plural(p.upcoming.length-1,'адреса','адреси','адрес')}</span></div>`;
-  let prev=p.current;nxt.forEach(st=>{const turn=prev&&prev.street!==st.street;h+=`<button class="nrow" data-a="stop" data-k="${esc(st.key)}"><span class="n">${esc(st.num||'?')}</span><span class="s">${turn?'<span class="turn">нова вулиця</span>':''}${esc(st.street)}</span><span class="c">${st.todo>1?'×'+st.todo:''}</span></button>`;prev=st})}
- h+=`<button class="toggle" data-a="full"><span>Весь маршрут · ${p.stops.length} ${plural(p.stops.length,'адреса','адреси','адрес')}</span><span style="transform:rotate(${UI.full?180:0}deg);width:20px;display:grid">${IC.chev}</span></button>`;
- if(UI.full)h+=fullList(p);
- return h;
-}
-function stopCard(p){
- const st=p.current,i=p.stops.indexOf(st),g=groupOf(st),prev=p.stops[i-1];
- const segFirst=!prev||prev.res.idx!==st.res.idx,seg=C.segs[st.res.idx],segNote=segFirst&&seg&&seg.seg.note;
- const note=S.notes[st.key];let same=0;for(const s of p.upcoming.slice(1)){if(s.street===st.street)same++;else break}
- return `<article class="card stop">
-  <div class="top"><span class="lab">Адреса ${p.stopsDone+1} з ${p.stops.length}</span><span style="display:flex;gap:6px">${st.res.flag?'<span class="tag y">не з інструкції</span>':''}${st.jump?'<span class="tag r">поза чергою</span>':''}<span class="tag">${esc((g.name||'').split(' · ')[0])}</span></span></div>
-  <div class="street">${esc(st.street)}${same?`<span class="lab">ще ${same} тут</span>`:''}</div>
-  <div class="num">${esc(st.num||'?')}${st.todo>1?`<span class="x">×${st.todo}</span>`:''}</div>
-  ${segNote?`<div class="note seg">${IC.drive}<span>${esc(segNote)}</span></div>`:''}
-  ${note?`<div class="note">${IC.note}<span>${esc(note)}</span></div>`:''}
-  <div class="awline"><i></i>awizo → ${esc(g.awizo||'—')}</div>
-  <button class="btn pri" data-a="deliver" data-k="${esc(st.key)}">Доставлено${st.todo>1?' · '+st.todo:''}</button>
-  <div class="r3"><button class="btn" data-a="awizo" data-k="${esc(st.key)}">Awizo</button><button class="btn" data-a="later" data-k="${esc(st.key)}">Пізніше</button><button class="btn" data-a="map" data-k="${esc(st.key)}">${IC.pin}Мапа</button></div>
-  <button class="btn ghost sm" data-a="stop" data-k="${esc(st.key)}" style="width:100%;margin-top:8px">${IC.more}Кількість, нотатка, номер</button>
- </article>`}
-function doneCard(p){
- const best=p.blockDur.length?Math.min(...p.blockDur):0,dur=p.last-p.start;
- return `<article class="card done-card"><span class="lab">Готово</span><div class="big">${fmtDur(dur)}</div>
-  <p class="sub" style="margin:0">${fmtT(p.start)} → ${fmtT(p.last)}</p>
-  <div class="kv"><div><b>${p.rate?p.rate.toFixed(1):'—'}</b><span>пос/год</span></div><div><b>${p.awizo}</b><span>awizo</span></div><div><b>${best?fmtMin(best):'—'}</b><span>найкращий блок</span></div></div>
-  ${S.day.closed?'<p class="hint">День збережено в історії.</p><button class="btn" data-a="newday">Почати новий день</button>':'<button class="btn pri" data-a="closeday">Зберегти день</button>'}
- </article>`}
-function fullList(p){
- let h='',gi=-1,line=null;const flush=()=>{if(line){h+=`<div class="sline"><div class="sn">${esc(line.street)}</div><div class="pills">${line.html}</div></div>`;line=null}};
- const gcount={};p.stops.forEach(s=>{const g=s.defer&&s.todo?s.res.gi:s.res.gi;gcount[g]=(gcount[g]||0)+s.parcels.length});
- for(const st of p.stops){
-  if(st.res.gi!==gi){flush();gi=st.res.gi;const g=S.route.groups[gi]||{};h+=`<div class="grp"><b>${esc(g.name||'Інше')}</b><span class="lab">${gcount[gi]} пос · awizo → ${esc(g.awizo||'—')}</span></div>`}
-  if(!line||line.street!==st.street){flush();line={street:st.street,html:''}}
-  const cls=st===p.current?'cur':!st.todo?(st.aw?'aw':'done'):'';
-  line.html+=`<button class="pill ${cls}${st.res.flag?' q':''}" data-a="stop" data-k="${esc(st.key)}">${esc(st.num||'?')}${st.parcels.length>1?`<sup>×${st.parcels.length}</sup>`:''}</button>`;
- }flush();return h}
+/* ========== ЕКРАН «ПІДСУМКИ» ========== */
+function renderStats(){const el=$('#sPage');if(!P){el.innerHTML='';return}const b=P.blockDur;const best=b.length?Math.min(...b):0,mx=b.length?Math.max(...b):1;
+ let h=`<div class="hud h1">Підсумки дня</div><div class="stats">
+ <div class="st g"><span class="hud">${P.delivered}</span><small>доставлено</small></div><div class="st y"><span class="hud">${P.awizo}</span><small>авізо</small></div>
+ <div class="st"><span class="hud">${P.left}</span><small>лишилось посилок</small></div><div class="st"><span class="hud">${P.real.filter(x=>!x.done).length}</span><small>лишилось зупинок</small></div>
+ <div class="st"><span class="hud">${P.rate?Math.round(P.rate):'—'}</span><small>посилок / год</small></div><div class="st"><span class="hud">${P.eta?hm(P.eta):'—'}</span><small>прогноз фінішу</small></div>
+ <div class="st"><span class="hud">${P.start?hm(P.start):'—'}</span><small>старт</small></div><div class="st"><span class="hud">${((P.R.driveM||0)/1000).toFixed(1)}</span><small>км маршруту (${fmtMin((P.R.driveSec||0)*1000)} за кермом)</small></div></div>
+ <div class="sect"><span>Блоки по 10</span><span>${b.length}/${P.nBlocks}</span></div>`;
+ h+=b.length?`<div class="bars">${b.map((d,i)=>`<i class="${d===best?'best':''}" style="height:${Math.max(8,d/mx*100)}%" title="${fmtMin(d)}"></i>`).join('')}<i class="cur" style="height:8%"></i></div>
+  ${b.map((d,i)=>`<div class="prow"><span class="x"><b>Блок ${i+1}</b></span><span class="${d===best?'tag done':'tag no'}">${fmtMin(d)}</span></div>`).join('')}`:`<div class="desc">Перший блок закриється після 10 посилок.</div>`;
+ if(S.hist.length)h+=`<div class="sect"><span>Попередні дні</span></div>`+S.hist.slice().reverse().slice(0,20).map(d=>`<div class="prow"><span class="x"><b>${esc(d.date)} · ${d.done}/${d.total}</b><small>${d.start?hm(d.start)+'–'+hm(d.end):''}${d.blocks&&d.blocks.length?' · найкращий блок '+fmtMin(Math.min(...d.blocks)):''}${d.km?' · '+d.km+' км':''}</small></span></div>`).join('');
+ el.innerHTML=h}
 
-/* ============================== ШТОРКА АДРЕСИ ============================== */
-function stopSheet(k){
- const st=stopBy(k);if(!st)return;const g=groupOf(st);const note0=S.notes[k]||'';
- sheet(`<span class="lab">${esc(g.name||'')}</span><h2 style="font-size:28px">${esc(st.street)} ${esc(st.num||'?')}</h2>
-  <div class="stat3"><div><b>${st.todo}</b>в роботі</div><div><b>${st.dn}</b>доставлено</div><div><b>${st.aw}</b>awizo</div></div>
-  ${st.res.flag==='num'?'<p class="warn">Цього номера немає в інструкції — поставив біля найближчого. Якщо місце не те — додайте його у вкладці «Маршрут».</p>':''}
-  ${st.todo?`<button class="btn pri" data-x="deliver">Доставлено</button><div class="r3"><button class="btn" data-x="awizo">Awizo</button><button class="btn" data-x="now">Зараз</button><button class="btn" data-x="later">Пізніше</button></div>`:`<button class="btn" data-x="reopen">Повернути в роботу</button>`}
-  <label class="lbl">Кількість посилок на цю адресу</label>
-  <div class="disp"><span class="v" id="cnt">${st.parcels.length}</span><div class="step"><button data-x="minus" aria-label="менше">−</button><button data-x="plus" aria-label="більше">+</button></div></div>
-  <label class="lbl">Нотатка до адреси — залишиться назавжди</label>
-  <textarea class="field s" id="f-note" placeholder="Домофон, код, де залишати, пес…">${esc(note0)}</textarea>
-  <label class="lbl">Номер будинку</label>
-  <div class="r2" style="margin-top:0"><input class="field" id="f-num" value="${esc(st.num||'')}" inputmode="text" autocomplete="off"><button class="btn" data-x="renum">Змінити</button></div>
-  <div class="r3"><button class="btn" data-x="map">${IC.map}На мапі</button><button class="btn" data-x="pin">${IC.pin}Точка</button><button class="btn" data-x="nav">Навігація</button></div>
-  <button class="btn ghost" data-x="copy" style="margin-top:8px">Копіювати адресу</button>
-  <button class="btn danger" data-x="del" style="margin-top:8px">Прибрати з маршруту</button>`,
- (r,close)=>{r.addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(!x)return;const a=x.dataset.x;
-  if(a==='deliver'){close();deliver(k)}
-  else if(a==='awizo'){close();askAwizo(k)}
-  else if(a==='now'){close();jumpNow(k);UI.tab='drive';render();scrollTo(0,0)}
-  else if(a==='later'){close();later(k)}
-  else if(a==='reopen'){close();reopen(k)}
-  else if(a==='plus'){act(()=>addParcels(st.street,st.num,1));$('#cnt',r).textContent=stopBy(k)?.parcels.length||0}
-  else if(a==='minus'){const s=stopBy(k);if(!s)return;const pick=[...s.parcels].reverse().find(p=>p.st==='todo')||s.parcels[s.parcels.length-1];
-   act(()=>{S.day.parcels=S.day.parcels.filter(p=>p!==pick)},'Посилку прибрано');const n=stopBy(k)?.parcels.length||0;$('#cnt',r).textContent=n;if(!n)close()}
-  else if(a==='renum'){const v=numStr(parseNum($('#f-num',r).value));if(!v)return toast('Невірний номер');close();act(()=>{st.parcels.forEach(p=>p.num=v)},`Номер → ${v}`)}
-  else if(a==='map'){close();A.map({k})}
-  else if(a==='pin'){close();A.mpin({k})}
-  else if(a==='nav')openMap(st.street,st.num);
-  else if(a==='copy')copy(`${st.street} ${st.num||''}, Warszawa`);
-  else if(a==='del'){close();act(()=>{const ids=new Set(st.parcels.map(p=>p.id));S.day.parcels=S.day.parcels.filter(p=>!ids.has(p.id))},`Прибрано ${esc(st.street)} ${esc(st.num)}`)}
- })},r=>{const val=$('#f-note',r).value.trim();
-  if(val!==note0){if(val)S.notes[k]=val;else delete S.notes[k];save('notes');render()}});
-}
+/* ========== ЕКРАН «ЩЕ» ========== */
+function allPicks(){const o=[];const w=a=>a.forEach(x=>{if(x.if){w(x.then);w(x.else||[])}else if(x.opt)w(x.opt);else if(x.dyn)(x.pick||[]).forEach(p=>o.push({t:p.t,on:p.on}));else if(x.pick&&!o.some(q=>q.t===x.pick))o.push({t:x.pick,on:true})});w(E.PROGRAM);return o}
+function renderCfg(){const el=$('#cPage');const c=S.cfg;
+ let h=`<div class="hud h1">Налаштування</div>
+ <div class="sect"><span>Навігація</span></div><div class="seg">${[['google','Google Maps'],['om','Organic Maps'],['apple','Apple']].map(([k,t])=>`<button data-n="${k}" class="${c.nav===k?'on':''}">${t}</button>`).join('')}</div>
+ <div class="sect"><span>Заїжджати навіть без посилок</span></div>${allPicks().map(p=>`<label class="chk"><input type="checkbox" data-p="${esc(p.t)}" ${(c.pickups[p.t]!==undefined?c.pickups[p.t]:p.on)?'checked':''}>${esc(p.t)}</label>`).join('')}
+ <div class="sect"><span>Маршрут</span></div>
+ <label class="chk"><input type="checkbox" id="post" ${c.post?'checked':''}>Є відмови / авізо — зупинка на пошті BW 6</label>
+ <label class="chk"><span style="flex:1">BW 26 → пішки до 41, якщо посилок від</span><input class="inp" type="number" id="wm" value="${c.walkMin}" min="1" max="30" style="width:70px;padding:8px"></label>
+ <div class="sect"><span>Зауваження до алгоритму</span><span>${S.notes.length}</span></div>
+ ${S.notes.length?S.notes.slice().reverse().map(n=>`<div class="prow"><span class="x"><b>${esc(n.title)}</b><small style="white-space:normal">${esc(n.text)}</small></span></div>`).join('')+`<div class="grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn y" id="ncp">Скопіювати для Claude</button><button class="btn" id="nclr">Очистити</button></div>`:'<div class="desc">На «Трасі» натисніть «✎ Не так» біля зупинки, яку алгоритм поставив неправильно.</div>'}
+ <button class="btn" id="ngen" style="width:100%;margin-top:8px">+ Загальне зауваження</button>
+ <div class="sect"><span>Інше</span></div><a class="more" href="old.html" style="display:block;text-align:center;text-decoration:none">Старий вигляд застосунку</a>`;
+ el.innerHTML=h;
+ el.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{c.nav=b.dataset.n;save('cfg');renderCfg()});
+ el.querySelectorAll('[data-p]').forEach(i=>i.onchange=()=>{c.pickups[i.dataset.p]=i.checked;save('cfg');ROUTE=null;render()});
+ $('#post').onchange=e=>{c.post=e.target.checked;save('cfg');ROUTE=null;render()};$('#wm').onchange=e=>{c.walkMin=+e.target.value||5;save('cfg');ROUTE=null;render()};
+ $('#ngen').onclick=()=>noteSheet(null);
+ const cp=$('#ncp');if(cp)cp.onclick=async()=>{const t=S.notes.map((n,i)=>`${i+1}. [${n.title}] ${n.rule?'('+n.rule+') ':''}${n.prev?'після: '+n.prev+'; ':''}${n.next?'далі: '+n.next+'; ':''}\n   ${n.text}`).join('\n');
+  try{await navigator.clipboard.writeText(t);toast('Скопійовано — вставте в чат з Claude')}catch(e){openSheet(`<h3>Скопіюйте текст</h3><textarea rows="12">${esc(t)}</textarea>`)}};
+ const nc=$('#nclr');if(nc)nc.onclick=()=>{if(nc.dataset.c){S.notes=[];save('notes');renderCfg()}else{nc.dataset.c=1;nc.textContent='Ще раз — очистити'}}}
 
-/* ============================== ВКЛАДКА: ПОСИЛКИ ============================== */
-const QA={mode:'quick',q:'',street:null,num:'',assign:null,paste:''};
-function vAdd(){
- const p=plan();const a=QA.assign&&S.day.parcels.find(x=>x.id===QA.assign);
- let h=`<h1>${a?'Адреса посилки':'Посилки'}</h1><p class="sub">${p.total} у списку · ${p.stops.length} ${plural(p.stops.length,'адреса','адреси','адрес')}${p.noaddr.length?` · ${p.noaddr.length} без адреси`:''}</p>`;
- if(a)h+=`<div class="banner"><span>Для: <b>${esc(a.raw||'посилка без адреси')}</b></span><button class="link" data-a="qcancel">Скасувати</button></div>`;
- else h+=`<div class="segc"><button class="${QA.mode==='quick'?'on':''}" data-a="qmode" data-m="quick">Швидко</button><button class="${QA.mode==='paste'?'on':''}" data-a="qmode" data-m="paste">Вставити список</button></div>`;
- h+=`<div id="qa">${QA.mode==='paste'&&!a?pasteHTML():qaHTML()}</div>`;
- if(!a){
-  h+=`<div class="sect"><h3>Без адреси</h3><button class="link sm" data-a="noaddr">+ додати</button></div>`;
-  h+=p.noaddr.length?p.noaddr.map(x=>`<div class="na"><span class="t">${esc(x.raw||x.track||'Посилка')}</span><button class="btn sm" data-a="assign" data-id="${x.id}">Адреса</button><button class="iconbtn" data-a="rmparcel" data-id="${x.id}" aria-label="Видалити">${IC.x}</button></div>`).join(''):`<p class="hint">Немає. Якщо в списку посилка без адреси — додайте її сюди, а адресу впишете пізніше.</p>`;
-  if(p.total)h+=`<button class="btn ghost" data-a="clearday" style="margin-top:28px">Очистити список на сьогодні</button>`;
- }
- return h}
-function streetCounts(){const m={};for(const x of S.day.parcels)if(x.street)m[x.street]=(m[x.street]||0)+1;return m}
-function chipsHTML(){
- const q=norm(QA.q),cnt=streetCounts();
- let list=C.names;
- if(q){list=list.map(n=>{const ks=keysFor(n);const sc=ks.some(k=>k.startsWith(q))?0:ks.some(k=>k.includes(' '+q))?1:norm(n).includes(q)?2:9;return[n,sc]}).filter(x=>x[1]<9).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
-  if(!list.length){const f=findStreet(q);if(f)list=[f.name]}}
- if(!list.length)return `<p class="hint">Такої вулиці немає в маршруті. Додайте її у вкладці «Маршрут».</p>`;
- return list.map((n,i)=>`<button class="chip${q&&i===0?' first':''}" data-a="qstreet" data-s="${esc(n)}">${esc(n)}${cnt[n]?`<sup>${cnt[n]}</sup>`:''}</button>`).join('')}
-function knownNums(s){const set=new Map();const info=C.streets.get(s);
- if(info)for(const o of info.segs)for(const t of o.toks){if(t.t==='one')set.set(t.n+t.l,1);if(t.t==='let')for(let c=t.a.charCodeAt(0);c<=t.b.charCodeAt(0);c++)set.set(t.n+String.fromCharCode(c),1)}
- for(const n of Object.keys(S.freq[s]||{}))set.set(n,1);
- for(const x of S.day.parcels)if(x.street===s&&x.num)set.set(x.num,1);
- return[...set.keys()].sort((a,b)=>numVal(parseNum(a))-numVal(parseNum(b)))}
-function qaHTML(){
- if(!QA.street)return `<input class="field" id="qs" placeholder="Почніть вводити вулицю…" value="${esc(QA.q)}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><div class="chips" id="qres">${chipsHTML()}</div>`;
- const s=QA.street,today={};let tot=0;for(const x of S.day.parcels)if(x.street===s){today[x.num]=(today[x.num]||0)+1;tot++}
- const h=parseNum(QA.num);
- return `<div class="qhead"><button class="iconbtn" data-a="qback" aria-label="Назад">${IC.back}</button><div class="t"><span class="lab">вулиця</span><b>${esc(s)}</b></div><span class="lab">${tot} сьогодні</span></div>
-  <div class="pills">${knownNums(s).map(n=>`<button class="pill${today[n]?' has':''}" data-a="qnum" data-n="${esc(n)}">${esc(n)}${today[n]?`<sup>×${today[n]}</sup>`:''}</button>`).join('')}</div>
-  <div class="disp"><span class="v">${QA.num?esc(QA.num):'<i>номер</i>'}</span><div class="step"><button data-a="qc" data-d="-1" aria-label="менше">−</button><b id="qcnt">×${QA.cnt||1}</b><button data-a="qc" data-d="1" aria-label="більше">+</button></div></div>
-  <div class="letters">${'ABCDEFGH'.split('').map(L=>`<button class="${h&&h.l===L?'on':''}" data-a="qkey" data-k="${L}">${L}</button>`).join('')}</div>
-  <div class="pad">${['1','2','3','4','5','6','7','8','9','⌫','0'].map(k=>`<button data-a="qkey" data-k="${k}">${k}</button>`).join('')}<button class="ok" data-a="qadd" ${QA.num?'':'disabled'}>${QA.assign?'OK':'Додати'}</button></div>
-  <p class="hint">Тап по номеру вгорі — одразу додає посилку. Номер, якого немає в списку, — набрати і «Додати».</p>`}
-function pasteHTML(){return `<textarea class="field" id="pt" placeholder="По одній посилці на рядок, наприклад:&#10;Sosnkowskiego 18&#10;ul. Drzymały 2A/5 x2&#10;Al. Jerozolimskie 226, 02-495 Warszawa">${esc(QA.paste)}</textarea>
- <button class="btn pri" data-a="pparse" style="margin-top:10px">Розпізнати</button>
- <p class="hint">Розуміє польські літери і без них, «ul.», «al.», індекси, номери квартир (18/5, 18 m. 5), кількість «x2». Рядки без вулиці підуть у «Без адреси».</p>`}
-function bindAdd(){
- const qs=$('#qs');if(qs){qs.oninput=()=>{QA.q=qs.value;$('#qres').innerHTML=chipsHTML()};
-  qs.onkeydown=e=>{if(e.key==='Enter'){const b=$('#qres .chip');b&&b.click()}}}
- const pt=$('#pt');if(pt)pt.oninput=()=>{QA.paste=pt.value};
-}
-function qaUpdate(){const box=$('#qa');if(box){box.innerHTML=QA.mode==='paste'&&!QA.assign?pasteHTML():qaHTML();bindAdd()}const sub=$('.sub');if(sub&&UI.tab==='add'){const p=plan();sub.innerHTML=`${p.total} у списку · ${p.stops.length} ${plural(p.stops.length,'адреса','адреси','адрес')}${p.noaddr.length?` · ${p.noaddr.length} без адреси`:''}`}renderTabs()}
-function qaCommit(num){
- const s=QA.street,v=numStr(parseNum(num));if(!v)return;
- if(QA.assign){const id=QA.assign;QA.assign=null;QA.street=null;QA.num='';QA.q='';act(()=>{const x=S.day.parcels.find(p=>p.id===id);if(x){x.street=s;x.num=v}},`Адресу призначено: ${esc(s)} ${v}`);hap('ok');return}
- const c=QA.cnt||1;hap('light');
- const snap=JSON.stringify(S.day);addParcels(s,v,c);save('day');save('freq');QA.num='';QA.cnt=1;qaUpdate();
- const tot=S.day.parcels.filter(x=>x.street===s&&x.num===v).length;
- toast(`+${c} · ${esc(s)} ${v}${tot>c?` (разом ${tot})`:''}`,()=>{S.day=JSON.parse(snap);save('day');qaUpdate()});
-}
-function parsePreview(){
- const lines=QA.paste.split(/\n+/).map(l=>l.trim()).filter(l=>l.length>=2);
- if(!lines.length)return toast('Список порожній');
- const res=lines.map(parseLine);const ok=res.filter(r=>r.street),bad=res.filter(r=>!r.street);
- const n=res.reduce((a,r)=>a+r.count,0);
- sheet(`<h2>Розпізнано ${ok.reduce((a,r)=>a+r.count,0)} з ${n}</h2>
-  ${bad.length?`<p class="warn">${bad.length} ${plural(bad.length,'рядок','рядки','рядків')} без вулиці — підуть у «Без адреси».</p>`:''}
-  <div class="prev">${res.map(r=>`<div class="prow"><span class="${r.street?'ok':'no'}">${r.street?'✓':'?'}</span><span style="flex:1;min-width:0"><b>${r.street?esc(r.street)+' '+esc(r.num||'—'):'Без адреси'}</b>${r.count>1?' ×'+r.count:''}<span class="raw">${esc(r.raw)}</span></span></div>`).join('')}</div>
-  <button class="btn pri" data-x="ok" style="margin-top:14px">Додати ${n} ${plural(n,'посилку','посилки','посилок')}</button>`,
-  (r,close)=>{$('[data-x=ok]',r).onclick=()=>{close();act(()=>{for(const x of res)addParcels(x.street,x.num,x.count,x.track||x.raw)},`Додано ${n}`);save('freq');QA.paste='';QA.mode='quick';render()}})}
+/* ========== НАВІГАЦІЯ МІЖ ЕКРАНАМИ ========== */
+function go(v){UIv=v;document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id===v));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render();if(v==='drive')setTimeout(resize,20)}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{hap('light');go(b.dataset.v)});
+let lastCur='';
+function render(){plan();
+ if(P){const n=P.noaddr.length;const bd=$('#bdP');bd.hidden=!n;bd.textContent=n;const key=P.cur?P.cur.s.id:'';if(key!==lastCur){lastCur=key;if(!V.manual)autoFit(true)}}
+ if(UIv==='drive')renderDrive();else if(UIv==='parcels')renderParcels();else if(UIv==='stats')renderStats();else renderCfg();draw()}
+setInterval(()=>{if(UIv==='drive'&&P){$('#hClock').textContent=hm(now())}},20000);
 
-/* ============================== ВКЛАДКА: МАРШРУТ ============================== */
-function vRoute(){
- const p=plan();let n=0;S.route.groups.forEach(g=>n+=g.segs.length);
- let h=`<h1>Маршрут</h1><p class="sub">Еталонний порядок об’їзду. Порожні вулиці зникають самі. Тягніть за ⋮⋮, тап — редагувати.</p>`;
- S.route.groups.forEach((g,gi)=>{
-  let tot=0;g.segs.forEach((s,si)=>{const o=C.segs.find(o=>o.seg===s);tot+=p.segCount[o.idx]||0});
-  h+=`<section class="rg"><button class="rgh" data-a="gedit" data-g="${gi}"><span><b>${esc(g.name)}</b><span class="lab" style="display:block">awizo → ${esc(g.awizo||'—')}</span></span>${tot?`<span class="today">${tot}</span>`:''}</button>`;
-  g.segs.forEach((s,si)=>{const o=C.segs.find(o=>o.seg===s),c=p.segCount[o.idx]||0,ranged=o.toks.some(t=>t.t!=='one'&&t.t!=='let');
-   h+=`<div class="rrow" data-gi="${gi}" data-si="${si}"><span class="grip" data-drag aria-label="Перетягнути">${IC.grip}</span><button class="rb" data-a="sedit" data-g="${gi}" data-s="${si}"><span class="st">${esc(s.street)}</span><span class="sp">${esc(specLabel(s.spec))}${ranged&&s.mode!=='asc'?' · '+MODES.find(m=>m[0]===s.mode)[1]:''}</span>${s.cond&&s.cond.street?`<span class="tag ${s.cond.type==='not'?'r':'y'}">${s.cond.type==='not'?'якщо нема':'якщо є'}: ${esc(s.cond.street)}</span>`:''}${s.note?'<span class="tag">нотатка</span>':''}</button>${c?`<span class="today">${c}</span>`:''}</div>`});
-  h+=`<button class="addrow" data-a="sadd" data-g="${gi}">+ відрізок</button></section>`});
- h+=`<button class="btn" data-a="gadd" style="margin-top:10px">+ нова частина</button>`;
- return h}
-function segSheet(gi,si){
- const isNew=si==null,g=S.route.groups[gi];const s=isNew?{street:'',spec:'*',mode:'asc',note:'',cond:null}:clone(g.segs[si]);const c=s.cond||{type:'',street:''};
- sheet(`<h2>${isNew?'Новий відрізок':'Відрізок'}</h2>
-  <label class="lbl" for="f-st">Вулиця</label><input class="field" id="f-st" list="dl-st" value="${esc(s.street)}" autocomplete="off">
-  <datalist id="dl-st">${C.names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
-  <label class="lbl" for="f-sp">Номери в порядку об’їзду</label><input class="field" id="f-sp" value="${esc(s.spec)}" autocomplete="off">
-  <p class="hint"><b>17/16/13</b> — саме в такому порядку · <b>12-38</b> — діапазон (парні, бо обидва кінці парні) · <b>48-44</b> — назад · <b>5A-L</b> — літери · <b>14+</b> — від 14 до кінця · <b>*</b> — вся вулиця</p>
-  <label class="lbl">Порядок для діапазонів і «всієї вулиці»</label><div class="segc" data-pick id="f-md" style="flex-wrap:wrap">${MODES.map(m=>`<button data-v="${m[0]}" class="${s.mode===m[0]?'on':''}">${m[1]}</button>`).join('')}</div>
-  <label class="lbl">Умова — ваше «if / else»</label><div class="segc" data-pick id="f-ct"><button data-v="" class="${!c.type?'on':''}">Завжди</button><button data-v="has" class="${c.type==='has'?'on':''}">Якщо є посилки на…</button><button data-v="not" class="${c.type==='not'?'on':''}">Якщо нема на…</button></div>
-  <input class="field" id="f-cs" list="dl-st" placeholder="вулиця для умови" value="${esc(c.street)}" autocomplete="off">
-  <p class="hint">Приклад: дві копії «Sosnkowskiego 7/9/10» у різних місцях маршруту — одна «якщо є на Drzymały», друга «якщо нема на Drzymały». Додаток сам вибере потрібну.</p>
-  <label class="lbl" for="f-nt">Підказка на початку відрізка</label><input class="field" id="f-nt" value="${esc(s.note)}" placeholder="напр. заїзд з Ochockiej, паркуватись біля Żabki">
-  <label class="lbl" for="f-g">Частина</label><select class="field" id="f-g">${S.route.groups.map((x,i)=>`<option value="${i}"${i===gi?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
-  ${isNew?'':`<div class="r2" style="margin-top:14px"><button class="btn" data-x="up">↑ Вище</button><button class="btn" data-x="down">↓ Нижче</button></div><div class="r2"><button class="btn" data-x="dup">Дублювати</button><button class="btn danger" data-x="del">Видалити</button></div>`}
-  <button class="btn pri" data-x="save" style="margin-top:14px">Зберегти</button>`,
- (r,close)=>{r.addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(!x)return;const a=x.dataset.x,segs=g.segs;
-  if(a==='save'){const street=$('#f-st',r).value.trim();if(!street)return toast('Вкажіть вулицю');
-   const ns={id:isNew?uid():s.id,street,spec:$('#f-sp',r).value.trim()||'*',mode:$('#f-md .on',r)?.dataset.v||'asc',note:$('#f-nt',r).value.trim(),
-    cond:($('#f-ct .on',r)?.dataset.v&&$('#f-cs',r).value.trim())?{type:$('#f-ct .on',r).dataset.v,street:$('#f-cs',r).value.trim()}:null};
-   const tg=+$('#f-g',r).value;
-   if(isNew)S.route.groups[tg].segs.push(ns);else if(tg!==gi){segs.splice(si,1);S.route.groups[tg].segs.push(ns)}else segs[si]=ns;
-   save('route');close();render();toast('Збережено')}
-  if(a==='up'||a==='down'){const t=si+(a==='up'?-1:1);if(t<0||t>=segs.length)return;[segs[si],segs[t]]=[segs[t],segs[si]];save('route');close();render()}
-  if(a==='dup'){segs.splice(si+1,0,{...clone(segs[si]),id:uid()});save('route');close();render();toast('Скопійовано нижче')}
-  if(a==='del'){const old=clone(S.route);segs.splice(si,1);save('route');close();render();toast('Відрізок видалено',()=>{S.route=old;save('route');render()})}
- })})}
-function groupSheet(gi){
- const isNew=gi==null,g=isNew?{name:'',awizo:''}:S.route.groups[gi];
- sheet(`<h2>${isNew?'Нова частина':'Частина маршруту'}</h2>
-  <label class="lbl" for="g-n">Назва</label><input class="field" id="g-n" value="${esc(g.name)}">
-  <label class="lbl" for="g-a">Куди писати awizo</label><input class="field" id="g-a" value="${esc(g.awizo)}" placeholder="напр. Ryżowa 44 · FUP 125">
-  ${isNew?'':`<div class="r2" style="margin-top:14px"><button class="btn" data-x="up">↑ Вище</button><button class="btn" data-x="down">↓ Нижче</button></div><button class="btn danger" data-x="del" style="margin-top:8px">Видалити частину</button>`}
-  <button class="btn pri" data-x="save" style="margin-top:14px">Зберегти</button>`,
- (r,close)=>{r.addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(!x)return;const a=x.dataset.x,G=S.route.groups;
-  if(a==='save'){const name=$('#g-n',r).value.trim()||'Частина';const aw=$('#g-a',r).value.trim();if(isNew)G.push({id:uid(),name,awizo:aw,segs:[]});else{g.name=name;g.awizo=aw}save('route');close();render()}
-  if(a==='up'||a==='down'){const t=gi+(a==='up'?-1:1);if(t<0||t>=G.length)return;[G[gi],G[t]]=[G[t],G[gi]];save('route');close();render()}
-  if(a==='del'){const old=clone(S.route);G.splice(gi,1);save('route');close();render();toast('Частину видалено',()=>{S.route=old;save('route');render()})}
- })})}
-function bindDrag(){document.querySelectorAll('[data-drag]').forEach(hd=>hd.addEventListener('pointerdown',startDrag))}
-function startDrag(e){
- e.preventDefault();const row=e.currentTarget.closest('.rrow'),rows=[...document.querySelectorAll('.rrow')],from=rows.indexOf(row);
- const sy=scrollY,rects=rows.map(r=>{const b=r.getBoundingClientRect();return{top:b.top+sy,h:b.height,left:b.left,w:b.width}});
- const y0=e.clientY+sy;let target=from,raf=0,lastY=e.clientY;
- row.classList.add('drag');const line=document.createElement('div');line.className='dropline';document.body.appendChild(line);hap('light');
- const place=()=>{const Y=lastY+scrollY;row.style.transform=`translateY(${Y-y0}px)`;let t=rows.length;for(let i=0;i<rows.length;i++){if(Y<rects[i].top+rects[i].h/2){t=i;break}}target=t;
-  const ref=t<rows.length?rects[t].top:rects[rows.length-1].top+rects[rows.length-1].h;line.style.top=(ref-1.5)+'px';line.style.left=rects[0].left+'px';line.style.width=rects[0].w+'px';line.style.display=(t===from||t===from+1)?'none':'block'};
- const tick=()=>{const edge=lastY<90?-10:lastY>innerHeight-130?10:0;if(edge){scrollBy(0,edge);place()}raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick);
- const move=ev=>{lastY=ev.clientY;place()};
- const up=()=>{cancelAnimationFrame(raf);removeEventListener('pointermove',move);line.remove();row.classList.remove('drag');row.style.transform='';
-  if(target!==from&&target!==from+1){const sd=rows[from].dataset,G=S.route.groups,seg=G[+sd.gi].segs[+sd.si];let dg,ds;
-   if(target<rows.length){dg=+rows[target].dataset.gi;ds=+rows[target].dataset.si}else{const l=rows[rows.length-1].dataset;dg=+l.gi;ds=+l.si+1}
-   G[+sd.gi].segs.splice(+sd.si,1);if(dg===+sd.gi&&ds>+sd.si)ds--;G[dg].segs.splice(ds,0,seg);save('route');hap('light')}
-  render()};
- addEventListener('pointermove',move);addEventListener('pointerup',up,{once:true});addEventListener('pointercancel',up,{once:true});
-}
-
-/* ============================== ВКЛАДКА: ПІДСУМКИ ============================== */
-function dayEntry(){const p=plan();return{date:S.day.date,start:p.start,end:p.last,total:p.total,done:p.processed-p.awizo,awizo:p.awizo,stops:p.stops.length,blocks:p.blockDur.map(x=>Math.round(x/60000)),rate:p.rate?+p.rate.toFixed(2):0}}
-function closeDay(){const e=dayEntry();if(!e.total)return;S.hist=[e,...S.hist.filter(h=>h.date!==e.date)].slice(0,365);S.day.closed=true;save('hist');save('day')}
-function vStats(){
- const p=plan(),hs=S.hist;let h=`<h1>Підсумки</h1><p class="sub">${hs.length?`${hs.length} ${plural(hs.length,'день','дні','днів')} в історії`:'Історія з’явиться після першого збереженого дня'}</p>`;
- if(p.total){const best=p.blockDur.length?Math.min(...p.blockDur):0,max=Math.max(1,...p.blockDur);
-  h+=`<section class="card" style="margin-top:0"><div class="hrow"><b>Сьогодні</b><span class="lab">${p.processed}/${p.total}</span></div>
-   <div class="kv"><div><b>${p.start?fmtDur((p.current?now():p.last)-p.start):'—'}</b><span>у дорозі</span></div><div><b>${p.rate?p.rate.toFixed(1):'—'}</b><span>пос/год</span></div><div><b>${p.awizo}</b><span>awizo</span></div></div>
-   ${p.blockDur.length?`<span class="lab">Блоки по 10 посилок, хвилини</span><div class="bars">${p.blockDur.map(d=>`<div class="${d===best?'best':''}" style="height:${Math.max(6,d/max*100)}%" title="${fmtMin(d)}"></div>`).join('')}</div><div class="hrow lab"><span>найшвидший ${fmtMin(best)}</span><span>середній ${fmtMin(p.blockDur.reduce((a,b)=>a+b,0)/p.blockDur.length)}</span></div>`:''}
-   <label class="lbl" for="t-start">Час виїзду зі складу</label><input class="field" type="time" id="t-start" value="${p.start?pad2(new Date(p.start).getHours())+':'+pad2(new Date(p.start).getMinutes()):''}">
-   <div class="r2"><button class="btn" data-a="closeday">${S.day.closed?'Оновити в історії':'Зберегти день'}</button><button class="btn ghost" data-a="newday">Новий день</button></div></section>`}
- if(hs.length){const by=(f,dir)=>hs.filter(x=>f(x)).sort((a,b)=>dir*(f(a)-f(b)))[0];
-  const bR=by(x=>x.rate,-1),bE=by(x=>x.end?new Date(x.end).getHours()*60+new Date(x.end).getMinutes():0,1),bT=by(x=>x.total,-1);
-  h+=`<div class="sect"><h3>Рекорди</h3></div><div class="kv" style="margin-top:0"><div><b>${bR?bR.rate.toFixed(1):'—'}</b><span>пос/год${bR?' · '+fmtDate(bR.date):''}</span></div><div><b>${bE?fmtT(bE.end):'—'}</b><span>найраніший фініш</span></div><div><b>${bT?bT.total:'—'}</b><span>найбільше за день</span></div></div>
-   <div class="sect"><h3>Історія</h3></div>${hs.slice(0,60).map(x=>`<div class="hrowl"><b>${fmtDate(x.date)}</b><span class="ink2">${x.total} пос · ${fmtT(x.start)}–${fmtT(x.end)}${x.awizo?` · ${x.awizo} aw`:''}</span><span class="lab">${x.rate?x.rate.toFixed(1)+'/год':''}</span></div>`).join('')}`}
- const cloud=canCloud();
- h+=`<div class="sect"><h3>Налаштування</h3></div>
-  <div class="set"><span>Зовнішня навігація</span><span class="lab">кнопка «Навігація»</span></div><div class="segc" data-cfg="map">${[['om','Organic Maps'],['google','Google'],['apple','Apple']].map(([v,l])=>`<button data-a="cfgmap" data-v="${v}" class="${S.cfg.map===v?'on':''}">${l}</button>`).join('')}</div>
-  <button class="set" data-a="cfgwake" style="width:100%;text-align:left"><span>Не гасити екран під час маршруту</span><span class="sw ${S.cfg.wake?'on':''}"></span></button>
-  <div class="set"><span>Синхронізація</span><span class="lab">${cloud?'Telegram Cloud · всі ваші пристрої':'лише цей пристрій'}</span></div>
-  <div class="r2"><button class="btn" data-a="export">Резервна копія</button><button class="btn" data-a="import">Відновити</button></div>
-  <button class="btn ghost" data-a="resetroute" style="margin-top:8px">Скинути маршрут до інструкції</button>`;
- return h}
-function bindStats(){const t=$('#t-start');if(t)t.onchange=()=>{const[hh,mm]=t.value.split(':').map(Number);if(isNaN(hh))return;const d=new Date();d.setHours(hh,mm,0,0);S.day.started=d.getTime();save('day');render();toast('Час виїзду оновлено')}}
-
-/* ============================== МАПА: OSM-адреси + MapLibre з номерами будинків ============================== */
-function buildIdx(){if(!ADDR)return;OSMIDX={};for(const n of Object.keys(ADDR)){const f=findStreet(norm(n),true);if(f)(OSMIDX[f.name]=OSMIDX[f.name]||[]).push(n)}}
-function loadAddr(){fetch('addr.json').then(r=>r.json()).then(d=>{ADDR=d;buildIdx();dirty();if(UI.tab==='map')updateMap()}).catch(()=>{})}
-/* координати адреси: власна точка → точний номер з OSM → найближчий номер тієї ж парності */
-function geo(street,num){
- const pk=street+'|'+(num||'?');if(S.pins[pk])return{c:S.pins[pk],pin:1};
- if(!OSMIDX)return null;const names=OSMIDX[street];if(!names)return null;
- const N=String(num||'').toUpperCase();for(const n of names){const c=ADDR[n][N];if(c)return{c:[c[1],c[0]]}}
- const h=parseNum(num);let best=null;
- for(const n of names)for(const hn in ADDR[n]){const g=parseNum(hn);if(!g)continue;
-  const d=h?Math.abs(g.n-h.n)*2+(g.n%2!==h.n%2?1000:0)+(g.l!==h.l?1:0):g.n;if(!best||d<best.d)best={d,c:ADDR[n][hn]}}
- return best&&{c:[best.c[1],best.c[0]],approx:true}}
-const distM=(a,b)=>{const R=6371e3,r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[0]-a[0])*r,x=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
-const fmtDist=m=>m<1000?Math.round(m/10)*10+' м':(m/1000).toFixed(1)+' км';
-
-const MAP={m:null,ready:false,failed:false,font:['Noto Sans Bold'],lastCur:null,me:null,meMk:null,watch:null,follow:true,focus:null};
-function loadML(cb){
- if(window.maplibregl)return cb();
- const l=document.createElement('link');l.rel='stylesheet';l.href='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css';document.head.appendChild(l);
- const s=document.createElement('script');s.src='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';s.onload=cb;s.onerror=()=>{MAP.failed=true;updateMap()};document.head.appendChild(s)}
-function ensureMap(){
- document.documentElement.style.setProperty('--tabh',($('.tabbar').offsetHeight||60)+'px');
- if(MAP.m){MAP.m.resize();updateMap();return}
- updateMap();
- loadML(()=>{try{
-  const m=MAP.m=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/positron',center:[20.8836,52.1947],zoom:15.5,maxZoom:19.5,dragRotate:false,pitchWithRotate:false,attributionControl:{compact:true}});
-  m.touchZoomRotate.disableRotation();
-  m.on('error',e=>{if(!MAP.ready&&/style/i.test(String(e.error&&e.error.message))){MAP.failed=true;updateMap()}});
-  const init=()=>{if(MAP.ready)return;let st;try{st=m.getStyle();if(!st||!st.layers||!st.layers.length)return;m.getSource('openmaptiles')}catch(e){return}
-   try{initLayers(m,st)}catch(e){}};
-  m.on('styledata',init);m.on('load',init);
- }catch(e){MAP.failed=true;updateMap()}})}
-function initLayers(m,st){{
-   const src=Object.keys(st.sources).find(k=>st.sources[k].type==='vector')||'openmaptiles';
-   st.layers.forEach(l=>{if(l['source-layer']==='housenumber')m.removeLayer(l.id);
-    if(l['source-layer']==='transportation_name'&&l.type==='symbol'){try{m.setPaintProperty(l.id,'text-color','#2b2b30')}catch(e){}}
-    if(l['source-layer']==='building'&&l.type==='fill'){try{m.setPaintProperty(l.id,'fill-color','#E6E6E9');m.setPaintProperty(l.id,'fill-outline-color','#D2D2D7')}catch(e){}}});
-   /* номери будинків — головне */
-   if(!m.getLayer('hn'))m.addLayer({id:'hn',type:'symbol',source:src,'source-layer':'housenumber',minzoom:15.3,
-    layout:{'text-field':['get','housenumber'],'text-font':['Noto Sans Regular'],'text-size':['interpolate',['linear'],['zoom'],15.3,10,17,14,19,18],'text-padding':1,'text-allow-overlap':false},
-    paint:{'text-color':'#1d1d21','text-halo-color':'#ffffff','text-halo-width':1.8}});
-   const E={type:'FeatureCollection',features:[]};
-   if(!m.getSource('rt'))m.addSource('rt',{type:'geojson',data:E});if(!m.getSource('sp'))m.addSource('sp',{type:'geojson',data:E});
-   if(!m.getLayer('rt-l'))m.addLayer({id:'rt-l',type:'line',source:'rt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#E2001A','line-width':['interpolate',['linear'],['zoom'],14,2,18,4],'line-opacity':.5,'line-dasharray':[1.2,1.6]}});
-   /* маршрут по дорогах: весь ланцюжок + жирний відрізок «я → поточна адреса» */
-   if(!m.getSource('rtr'))m.addSource('rtr',{type:'geojson',data:E});if(!m.getSource('rtm'))m.addSource('rtm',{type:'geojson',data:E});
-   const W=(a,b)=>['interpolate',['linear'],['zoom'],13,a,18,b];
-   if(!m.getLayer('rtr-c'))m.addLayer({id:'rtr-c',type:'line',source:'rtr',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':W(4,9)}});
-   if(!m.getLayer('rtr-l'))m.addLayer({id:'rtr-l',type:'line',source:'rtr',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#E2001A','line-width':W(2,5),'line-opacity':.42}});
-   if(!m.getLayer('rtm-c'))m.addLayer({id:'rtm-c',type:'line',source:'rtm',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':W(6,12)}});
-   if(!m.getLayer('rtm-l'))m.addLayer({id:'rtm-l',type:'line',source:'rtm',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#E2001A','line-width':W(3.5,7)}});
-   if(!m.getLayer('sp-c'))m.addLayer({id:'sp-c',type:'circle',source:'sp',layout:{'circle-sort-key':['get','z']},paint:{
-    'circle-radius':['match',['get','s'],'cur',17,'todo',12,'aw',8,7],
-    'circle-color':['match',['get','s'],'cur','#E2001A','todo','#ffffff','aw','#FFD100','#BDBDC3'],
-    'circle-stroke-color':['match',['get','s'],'todo','#E2001A','#ffffff'],'circle-stroke-width':['match',['get','s'],'todo',2.5,2.5]}});
-   if(!m.getLayer('sp-t'))m.addLayer({id:'sp-t',type:'symbol',source:'sp',filter:['has','o'],layout:{'text-field':['get','o'],'text-font':MAP.font,'text-size':['match',['get','s'],'cur',15,12],'text-allow-overlap':true,'text-ignore-placement':true,'symbol-sort-key':['get','z']},paint:{'text-color':['match',['get','s'],'cur','#ffffff','#E2001A']}});
-   if(!m.getLayer('sp-n'))m.addLayer({id:'sp-n',type:'symbol',source:'sp',filter:['==',['get','s'],'cur'],layout:{'text-field':['get','lab'],'text-font':MAP.font,'text-size':14,'text-offset':[0,-2.1],'text-anchor':'bottom','text-allow-overlap':true},paint:{'text-color':'#111113','text-halo-color':'#fff','text-halo-width':2}});
-   m.on('click','sp-c',e=>{if(MAP.pinFor)return;const f=e.features[0];f&&stopSheet(f.properties.k)});
-   m.on('mouseenter','sp-c',()=>m.getCanvas().style.cursor='pointer');m.on('mouseleave','sp-c',()=>m.getCanvas().style.cursor='');
-   m.on('dragstart',()=>{MAP.follow=false});
-   MAP.ready=true;updateMap(true)}}
-/* OSRM: маршрут авто по дорогах (OpenStreetMap), з запасним сервером */
-const ROUTERS=['https://routing.openstreetmap.de/routed-car/route/v1/driving/','https://router.project-osrm.org/route/v1/driving/'];
-const RT={key:'',chain:null,meLeg:null,meInfo:null,meAt:null,meTarget:'',meBusy:false};
-async function osrm(cs){const path=cs.map(c=>c[0].toFixed(6)+','+c[1].toFixed(6)).join(';');
- for(const b of ROUTERS){try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),12000);const r=await fetch(b+path+'?overview=full&geometries=geojson&continue_straight=false',{signal:ctl.signal});clearTimeout(tm);
-  if(!r.ok)continue;const j=await r.json();if(j.code==='Ok'&&j.routes&&j.routes[0])return j.routes[0]}catch(e){}}return null}
-const lineFC=g=>({type:'FeatureCollection',features:g?[{type:'Feature',geometry:g,properties:{}}]:[]});
-function roads(d){
- const cs=d.p.upcoming.slice(0,60).map(s=>s.geo).filter(Boolean).map(g=>g.c),key=cs.map(c=>c.join()).join('|');
- if(key!==RT.key){RT.key=key;RT.chain=null;
-  if(cs.length>1)osrm(cs).then(r=>{if(RT.key!==key)return;RT.chain=r?r.geometry:null;drawRoads(d)})}
- const tgt=cs[0]?cs[0].join():'';
- if(MAP.me&&cs[0]){if(!RT.meBusy&&(RT.meTarget!==tgt||!RT.meAt||distM(RT.meAt,MAP.me)>35)){RT.meBusy=true;RT.meAt=MAP.me;RT.meTarget=tgt;
-   osrm([MAP.me,cs[0]]).then(r=>{RT.meBusy=false;RT.meLeg=r?r.geometry:null;RT.meInfo=r?{d:r.distance,t:r.duration,tgt}:null;drawRoads(d);const mx=$('#mdist');if(mx&&RT.meInfo)mx.textContent=legTxt()})}}
- else{RT.meLeg=null;RT.meInfo=null;RT.meTarget=''}
- drawRoads(d)}
-function drawRoads(d){if(!MAP.ready)return;const m=MAP.m;
- m.getSource('rtr').setData(lineFC(RT.chain));m.getSource('rtm').setData(lineFC(RT.meLeg));
- /* поки дорога рахується або сервер недоступний — пунктир по прямій */
- m.getSource('rt').setData(RT.chain?lineFC(null):d.rt)}
-const legTxt=()=>RT.meInfo?`${fmtDist(RT.meInfo.d)} · ${Math.max(1,Math.round(RT.meInfo.t/60))} хв`:'';
-function mapData(){
- const p=plan(),feats=[],line=[],ord=new Map();p.upcoming.forEach((s,i)=>ord.set(s,i+1));
- for(const st of p.stops){const g=geo(st.street,st.num);st.geo=g;if(!g)continue;
-  const s=st===p.current?'cur':st.todo?'todo':st.aw?'aw':'done',o=ord.get(st);
-  feats.push({type:'Feature',geometry:{type:'Point',coordinates:g.c},properties:{k:st.key,s,z:s==='cur'?1000:o?500-o:0,...(o&&o<=99?{o:String(o)}:{}),lab:`${st.street} ${st.num||''}`}})}
- if(MAP.me&&p.current)line.push(MAP.me);
- for(const s of p.upcoming){if(s.geo)line.push(s.geo.c)}
- return{p,sp:{type:'FeatureCollection',features:feats},rt:{type:'FeatureCollection',features:line.length>1?[{type:'Feature',geometry:{type:'LineString',coordinates:line},properties:{}}]:[]}}}
-function updateMap(fit){
- if(UI.tab!=='map')return;
- const ui=$('#mui');const d=MAP.ready?mapData():{p:plan()};const p=d.p,cur=p.current;
- if(MAP.ready){MAP.m.getSource('sp').setData(d.sp);roads(d)}
- let h=`<div class="mtop"><div class="mprog"><b>${p.processed}</b> / ${p.total}${p.eta?` · фініш ≈ ${fmtT(p.eta)}`:''}</div>
-  <div class="mtools"><button class="${MAP.watch!=null?'on':''}" data-a="mme" aria-label="Де я">${sv('<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/>')}</button>
-  <button data-a="mcur" aria-label="До поточної адреси">${IC.pin}</button><button data-a="mfit" aria-label="Весь маршрут">${sv('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>')}</button></div></div>`;
- if(MAP.failed)h+=`<div class="mfail"><div><h2>Мапа не завантажилась</h2><p class="sub">Потрібен інтернет. Список адрес працює і без мапи — вкладка «Траса».</p></div></div>`;
- if(MAP.pinFor){const k=MAP.pinFor;h+=`<div class="mpinbar"><span>Наведіть хрестик на будинок <b>${esc(k.replace('|',' '))}</b></span><button data-a="mpinok">Тут</button><button data-a="mpinx">✕</button></div><div class="cross"></div>`}
- else if(cur){const g=cur.geo||geo(cur.street,cur.num),dist=g&&MAP.me?distM(MAP.me,g.c):0,nx=p.upcoming[1];
-  h+=`<div class="mcard"><div class="row"><span class="mn">${esc(cur.num||'?')}</span><div class="ms"><b>${esc(cur.street)}${cur.todo>1?` <span class="tag" style="vertical-align:3px">×${cur.todo}</span>`:''}</b>
-   <span class="mx">${dist?`<span id="mdist">${RT.meInfo&&g&&RT.meInfo.tgt===g.c.join()?legTxt():fmtDist(dist)}</span> · `:''}${!g?'<span style="color:var(--red)">немає на мапі — </span><button class="link" data-a="mpin" data-k="'+esc(cur.key)+'">поставити</button>':g.approx?'точка приблизна · <button class="link" data-a="mpin" data-k="'+esc(cur.key)+'">уточнити</button>':''}${nx?`${g?'':' · '}далі ${esc(nx.street===cur.street?'':nx.street+' ')}${esc(nx.num||'')}`:''}</span></div></div>
-   <div class="acts"><button class="btn pri" data-a="deliver" data-k="${esc(cur.key)}">Доставлено${cur.todo>1?' · '+cur.todo:''}</button><button class="btn yel" data-a="awizo" data-k="${esc(cur.key)}" aria-label="Awizo">Aw</button><button class="btn" data-a="stop" data-k="${esc(cur.key)}" aria-label="Більше">${IC.more}</button></div></div>`}
- ui.innerHTML=h;
- if(!MAP.ready||MAP.pinFor)return;
- const target=MAP.focus?p.stops.find(s=>s.key===MAP.focus):cur;
- const tg=target&&(target.geo||geo(target.street,target.num));
- if(fit==='all')fitAll(d);
- else if(tg&&(fit||MAP.focus||MAP.lastCur!==cur?.key)){MAP.m.easeTo({center:tg.c,zoom:Math.max(MAP.m.getZoom(),17.4),padding:{bottom:180,top:70},duration:fit?0:700})}
- MAP.focus=null;MAP.lastCur=cur?.key;
-}
-function fitAll(d){const cs=d.sp.features.filter(f=>f.properties.s==='todo'||f.properties.s==='cur').map(f=>f.geometry.coordinates);if(MAP.me)cs.push(MAP.me);if(!cs.length)return;
- const b=cs.reduce((b,c)=>[[Math.min(b[0][0],c[0]),Math.min(b[0][1],c[1])],[Math.max(b[1][0],c[0]),Math.max(b[1][1],c[1])]],[cs[0],cs[0]]);
- MAP.m.fitBounds(b,{padding:{top:90,bottom:200,left:40,right:70},maxZoom:17,duration:600})}
-function toggleMe(){
- if(MAP.watch!=null){navigator.geolocation.clearWatch(MAP.watch);MAP.watch=null;MAP.meMk&&MAP.meMk.remove();MAP.meMk=null;MAP.me=null;updateMap();return}
- if(!navigator.geolocation)return toast('Геолокація недоступна');
- let first=true;
- MAP.watch=navigator.geolocation.watchPosition(pos=>{MAP.me=[pos.coords.longitude,pos.coords.latitude];
-  if(MAP.m){if(!MAP.meMk){const el=document.createElement('div');el.className='me';MAP.meMk=new maplibregl.Marker({element:el}).setLngLat(MAP.me).addTo(MAP.m)}else MAP.meMk.setLngLat(MAP.me)}
-  if(first){first=false;updateMap('all')}else if(UI.tab==='map'&&!stack.length)updateMap();
- },err=>{toast(err.code===1?'Дайте доступ до геолокації':'Не вдалося визначити місце');navigator.geolocation.clearWatch(MAP.watch);MAP.watch=null;updateMap()},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
- updateMap()}
-
-/* ============================== ГОЛОВНИЙ РЕНДЕР ============================== */
-const TABS=[['drive','Траса'],['map','Мапа'],['add','Посилки'],['route','Маршрут'],['stats','Підсумки']];
-IC.map=sv('<path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>');
-function renderTabs(){const p=plan();$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab${UI.tab===k?' on':''}" data-a="tab" data-t="${k}">${IC[k]}${l}${k==='add'&&p.noaddr.length?`<em>${p.noaddr.length}</em>`:''}</button>`).join('')}
-function render(){
- document.body.classList.toggle('maptab',UI.tab==='map');
- if(UI.tab==='map'){$('#view').innerHTML='';renderTabs();ensureMap();return}
- const v=$('#view');v.innerHTML=UI.tab==='add'?vAdd():UI.tab==='route'?vRoute():UI.tab==='stats'?vStats():vDrive();
- if(UI.tab==='add')bindAdd();if(UI.tab==='route')bindDrag();if(UI.tab==='stats')bindStats();renderTabs()}
-function safeRender(){const a=document.activeElement;if(stack.length||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))return;render()}
-
-const A={
- tab:d=>{UI.tab=d.t;saveUI();render();scrollTo(0,0)},
- goadd:()=>{UI.tab='add';saveUI();render();scrollTo(0,0)},
- start:()=>{S.day.started=now();save('day');render();wake();toast('Поїхали. Вдалої дороги',null,true);hap('ok')},
- deliver:d=>deliver(d.k),awizo:d=>askAwizo(d.k),later:d=>later(d.k),
- map:d=>{MAP.focus=d.k;MAP.follow=true;UI.tab='map';saveUI();render()},
- mme:()=>toggleMe(),
- mcur:()=>{MAP.follow=true;MAP.lastCur=null;updateMap(true)},
- mfit:()=>{MAP.follow=false;MAP.ready&&updateMap('all')},
- mpin:d=>{MAP.pinFor=d.k;const g=geo(...d.k.split('|'));if(g&&MAP.m)MAP.m.jumpTo({center:g.c,zoom:18});UI.tab='map';render()},
- mpinx:()=>{MAP.pinFor=null;updateMap()},
- mpinok:()=>{const k=MAP.pinFor;if(!k||!MAP.m)return;const c=MAP.m.getCenter();S.pins[k]=[+c.lng.toFixed(6),+c.lat.toFixed(6)];save('pins');MAP.pinFor=null;dirty();updateMap();hap('ok');toast('Точку збережено назавжди',null,true)},
- stop:d=>stopSheet(d.k),
- full:()=>{UI.full=!UI.full;saveUI();render()},
- closeday:()=>{closeDay();render();toast('День збережено',null,true);hap('ok')},
- newday:()=>{const p=plan();sheet(`<h2>Новий день?</h2><p class="sub">Поточний список (${p.total}) буде ${p.processed&&!S.day.closed?'збережено в історію і ':''}очищено. Маршрут, нотатки й історія залишаться.</p><button class="btn pri" data-x="ok">Почати новий день</button>`,
-  (r,close)=>{$('[data-x=ok]',r).onclick=()=>{if(p.processed&&!S.day.closed)closeDay();S.day=newDay();save('day');close();UI.tab='add';saveUI();render();scrollTo(0,0)}})},
- clearday:()=>{const old=JSON.stringify(S.day);S.day=newDay();save('day');render();toast('Список очищено',()=>{S.day=JSON.parse(old);save('day');render()})},
- qmode:d=>{QA.mode=d.m;render()},
- qstreet:d=>{QA.street=d.s;QA.num='';QA.cnt=1;qaUpdate();scrollTo(0,0)},
- qback:()=>{QA.street=null;QA.num='';qaUpdate()},
- qnum:d=>qaCommit(d.n),
- qkey:d=>{const k=d.k;if(k==='⌫')QA.num=QA.num.slice(0,-1);else if(/[A-Z]/.test(k)){const h=parseNum(QA.num);if(!h)return;QA.num=h.l===k?String(h.n):h.n+k}else{const h=parseNum(QA.num);if(h&&h.l)return;if(QA.num.length<4&&!(QA.num===''&&k==='0'))QA.num+=k}hap('light');qaUpdate()},
- qc:d=>{QA.cnt=Math.max(1,Math.min(20,(QA.cnt||1)+(+d.d)));$('#qcnt').textContent='×'+QA.cnt},
- qadd:()=>qaCommit(QA.num),
- qcancel:()=>{QA.assign=null;QA.street=null;QA.num='';render()},
- pparse:()=>parsePreview(),
- assign:d=>{QA.assign=d.id;QA.street=null;QA.q='';QA.num='';QA.mode='quick';render();scrollTo(0,0)},
- rmparcel:d=>act(()=>{S.day.parcels=S.day.parcels.filter(p=>p.id!==d.id)},'Посилку видалено'),
- noaddr:()=>sheet(`<h2>Посилка без адреси</h2><label class="lbl" for="na-t">Що на ній — номер, отримувач, примітка</label><input class="field" id="na-t" autocomplete="off"><button class="btn pri" data-x="ok" style="margin-top:14px">Додати</button>`,
-  (r,close)=>{const f=()=>{const t=$('#na-t',r).value.trim();close();act(()=>addParcels(null,'',1,t||'Посилка без адреси'),'Додано без адреси')};$('[data-x=ok]',r).onclick=f;$('#na-t',r).onkeydown=e=>{e.key==='Enter'&&f()};setTimeout(()=>$('#na-t',r).focus(),300)}),
- gedit:d=>groupSheet(+d.g),gadd:()=>groupSheet(null),
- sedit:d=>segSheet(+d.g,+d.s),sadd:d=>segSheet(+d.g,null),
- cfgmap:d=>{S.cfg.map=d.v;save('cfg');render()},
- cfgwake:()=>{S.cfg.wake=!S.cfg.wake;save('cfg');render();wake()},
- resetroute:()=>sheet(`<h2>Скинути маршрут?</h2><p class="sub">Усі ваші зміни порядку, умови й підказки замінить оригінальна інструкція. Нотатки до адрес залишаться.</p><button class="btn pri" data-x="ok">Скинути</button>`,
-  (r,close)=>{$('[data-x=ok]',r).onclick=()=>{const old=clone(S.route);S.route=makeRoute();save('route');close();render();toast('Маршрут скинуто',()=>{S.route=old;save('route');render()})}}),
- export:()=>{const data=JSON.stringify({v:1,route:S.route,notes:S.notes,freq:S.freq,hist:S.hist,cfg:S.cfg});
-  sheet(`<h2>Резервна копія</h2><p class="sub">Маршрут, нотатки, історія. Збережіть текст, напр. у «Збережене» в Telegram.</p><textarea class="field" readonly>${esc(data)}</textarea><button class="btn pri" data-x="c" style="margin-top:10px">Копіювати</button>`,(r)=>{$('[data-x=c]',r).onclick=()=>copy(data)})},
- import:()=>sheet(`<h2>Відновити</h2><p class="sub">Вставте текст резервної копії.</p><textarea class="field" id="imp"></textarea><button class="btn pri" data-x="ok" style="margin-top:10px">Відновити</button>`,
-  (r,close)=>{$('[data-x=ok]',r).onclick=()=>{try{const o=JSON.parse($('#imp',r).value);if(!o.route||!o.route.groups)throw 0;['route','notes','freq','hist','cfg'].forEach(k=>{if(o[k]){S[k]=o[k];save(k)}});close();render();toast('Відновлено',null,true)}catch(e){toast('Це не схоже на резервну копію')}}}),
-};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=A[b.dataset.a];if(f){e.preventDefault();f(b.dataset,b)}});
-
-/* екран не гасне */
-let wl=null;async function wake(){try{if(!S.cfg.wake){wl&&wl.release();wl=null;return}if(!S.day.started||document.hidden||!('wakeLock'in navigator))return;wl=await navigator.wakeLock.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){pullAll();wake();if(UI.tab==='drive')safeRender()}});
-setInterval(()=>{if(UI.tab==='drive')safeRender()},60000);
-
-/* Telegram */
-function tgInit(){const tg=TG();if(!tg)return;try{tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#ffffff');tg.setBackgroundColor&&tg.setBackgroundColor('#ffffff');
- if(tg.isVersionAtLeast('7.10')&&tg.setBottomBarColor)tg.setBottomBarColor('#ffffff');if(tg.isVersionAtLeast('7.7'))tg.disableVerticalSwipes();
- if(tg.isVersionAtLeast('6.1'))tg.BackButton.onClick(()=>{const c=stack[stack.length-1];c&&c()})}catch(e){}pullAll()}
-
-/* новий день: якщо список вчорашній і вже збережений — чистимо автоматично */
-if(S.day.date!==todayStr()&&(S.day.closed||!S.day.parcels.length)){S.day=newDay();save('day')}
-render();tgInit();wake();loadAddr();
-window.trasa={S,MAP,RT,plan,geo,updateMap,get ADDR(){return ADDR},get OSMIDX(){return OSMIDX}};
+/* ========== СТАРТ ========== */
+function tgInit(){const tg=TG();if(!tg)return;try{tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#0B0D10');tg.setBackgroundColor&&tg.setBackgroundColor('#0B0D10');
+ if(tg.isVersionAtLeast('7.10')&&tg.setBottomBarColor)tg.setBottomBarColor('#07080A');if(tg.isVersionAtLeast('7.7'))tg.disableVerticalSwipes();
+ if(tg.isVersionAtLeast('6.1'))tg.BackButton.onClick(()=>{if(stack.length){stack[stack.length-1]()}else if(full()){document.body.classList.remove('full');setTimeout(()=>{resize();tgBack()},30)}})}catch(e){}pullAll()}
+let wl=null;async function wake(){try{if('wakeLock'in navigator&&document.visibilityState==='visible')wl=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake();render()}});
+tgInit();wake();
+fetch('map.json').then(r=>r.json()).then(d=>{MAPD=d;E.init(d);prepMap(d);$('#ld').remove();
+ if(S.day.date!==todayStr()&&!S.day.parcels.length){S.day=newDay();save('day')}
+ resize();render();autoFit(true);draw()}).catch(()=>{$('#ld').innerHTML='<div><span class="hud">Нема мапи</span>Перевірте інтернет і відкрийте ще раз</div>'});
+window.kk={S,get P(){return P},V,render,addLines};
 }
 </script>
 </body>
