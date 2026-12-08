@@ -17,7 +17,7 @@ const N={
  REG:'Regulska',PIS:'Piskorska',KAJ:'Kajetańska',WYS:'Wysoczyńska',PRZ:'Prażmowska',MAL:'Malinowa',CIE:'Cierlicka',RYN:'Rynkowa',
  ZAK:'Zakątek',KOS:'Tadeusza Kościuszki',PIA:'Piastowska',MAR:'Zygmunta Markerta',SKY:'Skoroszytu',WLO:'Jerzego i Władysławy Włoczewskich',
  KRA:'Mariana Krawczyka',GD:'Górna Droga',GRO:'Grocholicka',NOW:'Noworegulska',RUM:'Rumiankowa',
- DW:'Dzieci Warszawy',SKO:'Skoroszewska',CHE:'Józefa Chełmońskiego',SKL:'Generała Felicjana Sławoja Składkowskiego',HAS:'Władysława Hassa',STA:'Starodęby'
+ DW:'Dzieci Warszawy',SKO:'Skoroszewska',CHE:'Józefa Chełmońskiego',SKL:'Generała Felicjana Sławoja Składkowskiego',HAS:'Władysława Hassa',STA:'Starodęby',SUL:'Suchy Las'
 };
 /* додаткові написання → ключ */
 const ALIAS={
@@ -31,7 +31,7 @@ const ALIAS={
  SZO:['szomanskiego'],OCH:['ochocka'],REG:['regulska'],PIS:['piskorska'],KAJ:['kajetanska'],WYS:['wysoczynska'],PRZ:['prazmowska'],
  MAL:['malinowa'],CIE:['cierlicka'],RYN:['rynkowa'],ZAK:['zakatek'],KOS:['kosciuszki'],PIA:['piastowska'],MAR:['markerta'],SKY:['skoroszytu'],
  WLO:['wloczewskich'],KRA:['krawczyka'],GD:['gorna droga'],GRO:['grocholicka'],NOW:['noworegulska'],RUM:['rumiankowa'],
- DW:['dzieci warszawy'],SKO:['skoroszewska'],CHE:['chelmonskiego'],SKL:['skladkowskiego','skaladkowskiego'],HAS:['hassa'],STA:['starodeby','starodemby']
+ DW:['dzieci warszawy'],SKO:['skoroszewska'],CHE:['chelmonskiego'],SKL:['skladkowskiego','skaladkowskiego'],HAS:['hassa'],STA:['starodeby','starodemby'],SUL:['suchy las','suchy laz','suchylas','suchy']
 };
 
 /* ---------- номери: '12' '12A' '5~'(5 з будь-якою літерою) '12-38'(парність кінців) '100+' '*' ---------- */
@@ -102,7 +102,7 @@ const PROGRAM=[
  {id:'bod51',t:'Bodycha ~51',m:[['BOD','39-51 40-50']],split:45,ord:'asc'},
  {dyn:'web',t:'Павутина: Bzów · Spisaka · Melcera · Słupska · Prawnicza · Michałowicza · Regulska-низ · Kajetańska…',
   m:[['BZ','*'],['SPI','*'],['MEL','*'],['SLU','*'],['PRA','*'],['MIC','*'],['ROB','*'],['ZUR','*'],['CHM','*'],['KAC','*'],['ARM','*'],['KUZ','*'],
-     ['SZO','*'],['OCH','*'],['KOR','*'],['BOD','52-109'],['REG','2-26 9-25'],['PIS','*'],['KAJ','*'],['WYS','*'],['PRZ','*'],['MAL','*'],['SOS','33+'],['KOS','*']],
+     ['SZO','*'],['OCH','*'],['KOR','*'],['SUL','*'],['BOD','52-109'],['REG','2-26 9-25'],['PIS','*'],['KAJ','*'],['WYS','*'],['PRZ','*'],['MAL','*'],['SOS','33+'],['KOS','*']],
   pick:[{t:'Żabka Spisaka 28',at:'SPI 28',on:true},{t:'Żabka Michałowicza 55B',at:'MIC 55B',on:true},{t:'Пачкомат Michałowicza 17',at:'MIC 17',on:false}]},
  {id:'cie',t:'Cierlicka 11 → 1 (потім заднім ходом)',m:[['CIE','*']],at:'CIE 5',ord:'desc'},
  {id:'ryn',t:'Rynkowa 6/5',m:[['RYN','*']],at:'RYN 5'},
@@ -154,7 +154,7 @@ const PROGRAM=[
 /* ---------- текст ---------- */
 const DIA={'ą':'a','ć':'c','ę':'e','ł':'l','ń':'n','ó':'o','ś':'s','ź':'z','ż':'z'};
 const norm=s=>String(s).toLowerCase().replace(/[ąćęłńóśźż]/g,c=>DIA[c]).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[„”"'.,;:()]/g,' ').replace(/\s+/g,' ').trim();
-const KEYS=[];for(const k in ALIAS){for(const a of ALIAS[k].concat([norm(N[k])]))KEYS.push({k,a:norm(a)})}KEYS.sort((a,b)=>b.a.length-a.a.length);
+const KEYS=[];for(const k in ALIAS){for(const a of ALIAS[k].concat([norm(N[k])]))KEYS.push({k,a:norm(a),d:1})}KEYS.sort((a,b)=>b.a.length-a.a.length);
 function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const m=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=m[0];m[0]=i;for(let j=1;j<=b.length;j++){const t=m[j];m[j]=Math.min(m[j]+1,m[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return m[b.length]}
 /* рядок → {k, num, raw, urgent, count} */
 function parseLine(raw){
@@ -163,7 +163,7 @@ function parseLine(raw){
  let count=1;const cm=s.match(/(?:^|\s)[x×]\s?(\d{1,2})\b|\b(\d{1,2})\s?(?:x|×|szt\.?)(?=\s|$)/i);if(cm){count=+(cm[1]||cm[2])||1;s=s.replace(cm[0],' ')}
  const L=' '+norm(s).replace(/\b(warszawa|ursus|ul|al|aleja?)\b(?! bzow| jerozol)/g,' ').replace(/\s+/g,' ').trim()+' ';
  let hit=null;for(const x of KEYS){const i=L.indexOf(' '+x.a+' ');if(i>=0){hit={k:x.k,i,len:x.a.length};break}}
- if(!hit){const w=L.trim().split(' ');for(const word of w){if(word.length<5||/\d/.test(word))continue;for(const x of KEYS){const kw=x.a.split(' ').pop();if(kw.length<5)continue;const d=lev(word,kw);if(d<=(kw.length>=9?2:1)&&(!hit||d<hit.d)){hit={k:x.k,i:L.indexOf(' '+word+' '),len:word.length,d}}}}}
+ if(!hit){const w=L.trim().split(' ');for(const word of w){if(word.length<5||/\d/.test(word))continue;for(const x of KEYS){if(!x.d)continue;const kw=x.a.split(' ').pop();if(kw.length<5)continue;const d=lev(word,kw);if(d<=(kw.length>=9?2:1)&&(!hit||d<hit.d)){hit={k:x.k,i:L.indexOf(' '+word+' '),len:word.length,d}}}}}
  if(!hit)return{k:null,num:'',raw:String(raw).trim(),urgent,count};
  const after=L.slice(hit.i+hit.len+1),before=L.slice(0,hit.i);
  const re=/(?:^|\s)(\d{1,4})(?:\s?([a-l]{1,2})(?![a-z]))?(?=\s|$|\/)/;const m=after.match(re)||before.match(re);
@@ -177,6 +177,11 @@ let MAP=null,ADDR=null,GR=null;
 const LIMIT={REG:[88,81]};
 const REGION={MAL:[-480,-30,300],JER:[700,900,1400],SLU:[-800,800,900],REG:[-1000,400,900]};
 function init(map){
+ // усі інші вулиці з мапи: щоб адреса поруч з районом не губилась (прикріпиться до найближчої зупинки або піде в «не ваш район»)
+ if(!init.extra){init.extra=1;const have=new Set(Object.values(N)),used=new Set(KEYS.map(x=>x.a)),lastUsed=new Set(KEYS.map(x=>x.a.split(' ').pop()));
+  const names=[...new Set(map.addr.map(a=>a[3]))].filter(n=>!have.has(n));const lastCount={};for(const n of names){const l=norm(n).split(' ').pop();lastCount[l]=(lastCount[l]||0)+1}
+  names.forEach((n,i)=>{const k='X'+i;N[k]=n;const a=norm(n);if(!used.has(a))KEYS.push({k,a});const l=a.split(' ').pop();if(l.length>=6&&l!==a&&lastCount[l]===1&&!lastUsed.has(l)&&!used.has(l))KEYS.push({k,a:l})});
+  KEYS.sort((a,b)=>b.a.length-a.a.length||(b.d||0)-(a.d||0))}
  MAP=map;ADDR={};const KN={};for(const k in N)KN[N[k]]=k;
  for(const [x,y,hn,st] of map.addr){const rg=REGION[KN[st]];if(rg&&Math.hypot(x-rg[0],y-rg[1])>rg[2])continue;(ADDR[st]=ADDR[st]||{})[String(hn).toUpperCase().replace(/\s/g,'')]=[x,y]}
  // граф: вершини — точки доріг (цілі метри, спільні на перехрестях)
@@ -236,6 +241,27 @@ function build(lines,opt){
    for(const q of pts){const d=(q[0]-hx.xy[0])**2+(q[1]-hx.xy[1])**2;if(d<bd){bd=d;bi=si}}});
   if(bi>=0&&bd<350*350){p.loose=Math.round(Math.sqrt(bd));bySlot[bi].push(p)}else{p.out=true;unknown.push(p)}}
  // ---- вузли → зупинки ----
+ const WALK=85;
+ /* кластери «пішки»: вздовж вулиці, обидві сторони разом (крім Jerozolimskie — там дорогу не перейти) */
+ function walkClusters(ps,R,desc){
+  const cmpN=(a,b)=>(a.h.n-b.h.n)||(a.h.l<b.h.l?-1:a.h.l>b.h.l?1:0);
+  const withXY=ps.filter(p=>p.xy),noXY=ps.filter(p=>!p.xy);
+  const byStreet={};for(const p of withXY)(byStreet[p.k]=byStreet[p.k]||[]).push(p);
+  let groups=[];
+  for(const k in byStreet){const q=byStreet[k];
+   // вісь вулиці: від менших номерів до більших
+   const cx=q.reduce((s,p)=>s+p.xy[0],0)/q.length,cy=q.reduce((s,p)=>s+p.xy[1],0)/q.length;
+   let sxx=0,sxy=0,syy=0;for(const p of q){const dx=p.xy[0]-cx,dy=p.xy[1]-cy;sxx+=dx*dx;sxy+=dx*dy;syy+=dy*dy}
+   const ang=.5*Math.atan2(2*sxy,sxx-syy);let ax=Math.cos(ang),ay=Math.sin(ang);
+   let cor=0;for(const p of q)cor+=((p.xy[0]-cx)*ax+(p.xy[1]-cy)*ay)*(p.h.n-q[0].h.n);if(cor<0){ax=-ax;ay=-ay}
+   const tp=p=>(p.xy[0]-cx)*ax+(p.xy[1]-cy)*ay;q.sort((a,b)=>tp(a)-tp(b)||cmpN(a,b));
+   const noCross=k==='JER';let g=null;
+   for(const p of q){if(g&&Math.hypot(p.xy[0]-g.seed[0],p.xy[1]-g.seed[1])<=R&&(!noCross||p.h.n%2===g.ps[0].h.n%2))g.ps.push(p);else{g={ps:[p],seed:p.xy,t:tp(p),k};groups.push(g)}}}
+  for(const g of groups){g.ps.sort(cmpN);g.xy=[g.ps.reduce((s,p)=>s+p.xy[0],0)/g.ps.length,g.ps.reduce((s,p)=>s+p.xy[1],0)/g.ps.length]}
+  // порядок: вулиця за вулицею в порядку першої появи, всередині — вздовж осі
+  if(desc)groups.reverse();
+  for(const p of noXY)groups.push({ps:[p],xy:null});
+  return groups}
  const mkStop=(def,parcels,xy,extra)=>Object.assign({id:def.id,t:def.t,parcels,xy,pick:def.pick||null,note:def.note||'',brk:!!def.brk},extra||{});
  const isOn=(name,dflt)=>opt.pickups[name]!==undefined?!!opt.pickups[name]:dflt!==false;
  function expand(def,si){
@@ -251,11 +277,10 @@ function build(lines,opt){
    let xy=at(def.at);if(!xy){const q=ps.filter(p=>p.xy);xy=q.length?[q.reduce((s,p)=>s+p.xy[0],0)/q.length,q.reduce((s,p)=>s+p.xy[1],0)/q.length]:null}
    return[mkStop(def,sorted,xy)]}
   // розбиття на кілька зупинок по відстані між будинками
-  const sorted=ps.slice().sort(cmp);if(def.ord==='desc')sorted.reverse();
-  const groups=[];for(const p of sorted){const g=groups[groups.length-1];
-   if(g&&def.split>0&&p.xy&&g.xy&&Math.hypot(p.xy[0]-g.xy[0],p.xy[1]-g.xy[1])<=def.split)g.ps.push(p);
-   else if(g&&p.k===g.ps[0].k&&p.num===g.ps[0].num)g.ps.push(p);
-   else groups.push({ps:[p],xy:p.xy})}
+  let groups;
+  if(def.split>0)groups=walkClusters(ps,Math.max(def.split,WALK),def.ord==='desc');
+  else{const sorted=ps.slice().sort(cmp);if(def.ord==='desc')sorted.reverse();groups=[];
+   for(const p of sorted){const g=groups[groups.length-1];if(g&&p.k===g.ps[0].k&&p.num===g.ps[0].num)g.ps.push(p);else groups.push({ps:[p],xy:p.xy})}}
   const out=groups.map((g,i)=>mkStop(def,g.ps,g.xy,{id:def.id+'.'+i,t:def.t.split(' — ')[0]+' · '+uniqNums(g.ps)}));
   if(pickOn&&def.pickAt){const pxy=at(def.pickAt);const ix=out.findIndex(s=>s.xy&&Math.hypot(s.xy[0]-pxy[0],s.xy[1]-pxy[1])<60);
    if(ix>=0)out[ix].pick=def.pick;else{ // вставити пікап між найближчими
@@ -269,8 +294,8 @@ function build(lines,opt){
   const si=slots.findIndex(s=>s.n===n);
   if(n.dyn){
    const ps=bySlot[si];ps.forEach(p=>{const hx=house(N[p.k],p.num);p.xy=hx?hx.xy:null;p.approx=hx?!hx.exact:true});
-   // кластери ≤35 м = одна зупинка
-   const cl=[];for(const p of ps.filter(p=>p.xy)){let c=cl.find(c=>Math.hypot(c.xy[0]-p.xy[0],c.xy[1]-p.xy[1])<=35);if(c){c.ps.push(p)}else cl.push({ps:[p],xy:p.xy.slice()})}
+   // одна зупинка = будинки, які обходжу пішки з одного паркування (обидві сторони вулиці)
+   const cl=walkClusters(ps.filter(p=>p.xy),WALK,false);
    const stops=cl.map((c,i)=>({id:n.dyn+'.'+i,t:uniqNums(c.ps,true),parcels:c.ps.sort((a,b)=>a.k.localeCompare(b.k)||a.h.n-b.h.n),xy:c.xy,pick:null,dyn:true}));
    for(const pk of n.pick||[]){if(!isOn(pk.t,pk.on))continue;const xy=at(pk.at);const s=stops.find(s=>Math.hypot(s.xy[0]-xy[0],s.xy[1]-xy[1])<40);if(s)s.pick=pk.t;else stops.push({id:n.dyn+'.'+pk.at,t:pk.t,parcels:[],xy,pick:pk.t,dyn:true})}
    for(const p of ps.filter(p=>!p.xy))unknown.push(p);
@@ -304,8 +329,8 @@ function build(lines,opt){
 }
 function uniqNums(ps,withStreet){const by={};for(const p of ps){(by[p.k]=by[p.k]||[]).includes(p.num)||by[p.k].push(p.num)}
  return Object.entries(by).map(([k,ns])=>(withStreet||Object.keys(by).length>1?short(k)+' ':'')+ns.join('/')).join(' + ')}
-const SHORT={M1:'1 Maja',BW:'BW',JER:'Jerozolimskie',PL:'Plac 1905',GD:'Górna Droga',BZ:'Aleja Bzów',DW:'Dzieci Warszawy',OH:'Obrońców Helu',PF:'Przy Forcie',ARM:'II Armii',KUZ:'Kuźnicy Kołł.',KOR:'Kordian',WLO:'Włoczewskich',MEL:'Melcera',SKL:'Składkowskiego',DAB:'Dąbka',SOS:'Sosnkowskiego'};
-const short=k=>{if(SHORT[k])return SHORT[k];const s=N[k].split(' ');return s[s.length-1]};
+const SHORT={M1:'1 Maja',BW:'BW',JER:'Jerozolimskie',PL:'Plac 1905',GD:'Górna Droga',BZ:'Aleja Bzów',DW:'Dzieci Warszawy',OH:'Obrońców Helu',PF:'Przy Forcie',ARM:'II Armii',KUZ:'Kuźnicy Kołł.',KOR:'Kordian',WLO:'Włoczewskich',MEL:'Melcera',SKL:'Składkowskiego',DAB:'Dąbka',SOS:'Sosnkowskiego',SUL:'Suchy Las'};
+const short=k=>{if(SHORT[k])return SHORT[k];if(!ALIAS[k])return N[k].replace(/^(Generała|Pułkownika|Księdza|Aleje|Aleja|Plac) /,'');const s=N[k].split(' ');return s[s.length-1]};
 
 /* ---------- найкоротший об'їзд (несиметричний, з одностороннім рухом) ---------- */
 function tsp(fromXY,stops,toXY){
