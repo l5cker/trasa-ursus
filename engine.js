@@ -125,11 +125,12 @@ const PROGRAM=[
  {if:has(['GD','5~']),
   then:[
    {id:'gd5',t:'Górna Droga 5',m:[['GD','5~']],at:'GD 5'},
-   {id:'gd2',t:'Górna Droga 2–14 (ЖК) + Bodycha 112 · Żabka',m:[['GD','2-14'],['BOD','112~']],at:'GD 6',pick:'Żabka Bodycha 112'},
+   {id:'gd2',t:'Górna Droga 2–14 (ЖК)',m:[['GD','2-14']],at:'GD 6'},
    {id:'gd15',t:'Górna Droga 15',m:[['GD','*']],at:'GD 15'}],
   else:[{opt:[
    {id:'gd15',t:'Górna Droga 15',m:[['GD','1-15']],at:'GD 15'},
-   {id:'gd2',t:'Górna Droga 2–14 (ЖК) + Bodycha 112 · Żabka',m:[['GD','2-14'],['BOD','112~']],at:'GD 6',pick:'Żabka Bodycha 112'}]}]},
+   {id:'gd2',t:'Górna Droga 2–14 (ЖК)',m:[['GD','2-14']],at:'GD 6'}]}]},
+ {id:'bod112',t:'Bodycha 112 · Żabka',m:[['BOD','112~']],at:'BOD 112',pick:'Żabka Bodycha 112'},
  {id:'bod110',t:'Bodycha 110 → вниз',m:[['BOD','110+']],split:50,ord:'desc'},
  {id:'now',t:'Noworegulska',m:[['NOW','*']],split:50,ord:'asc'},
  {id:'rum',t:'Rumiankowa',m:[['RUM','*']],split:50,ord:'asc'},
@@ -143,10 +144,11 @@ const PROGRAM=[
  {id:'sko5',t:'Skoroszewska 5 · Żabka + 5A',m:[['SKO','5 5A']],at:'SKO 5',pick:'Żabka Skoroszewska 5'},
  {if:has(['SKL','4~']),
   then:[
-   {id:'skl4',t:'Składkowskiego 4 (ЖК, Żabka) — паркінг біля Skoroszewska 5C: 3, 5C, 7, 9, 18, 20, 20A, Hassa',m:[['SKL','*'],['SKO','5C 7~ 9~ 18~ 20 20A'],['HAS','*']],at:'SKO 5C'},
+   {id:'skl4',t:'Składkowskiego 4 (ЖК, Żabka) — паркінг біля Skoroszewska 5C: 3, 5C, 7, 9, 18, 20, 20A, Hassa',m:[['SKL','*'],['SKO','5C 7~ 9~ 18~ 20 20A'],['HAS','*']],at:'SKO 5C',pick:'Żabka Składkowskiego 4'},
    {id:'sko5b',t:'Skoroszewska 5B · Pocztex automat',m:[['SKO','5B']],at:'SKO 5B',pick:'Pocztex Skoroszewska 5B'}],
-  else:[
-   {id:'sko5b',t:'Skoroszewska 5B · Pocztex — 5C, 7, 9, 18, 20, 20A, Hassa 2/4',m:[['SKO','5B 5C 7~ 9~ 18~ 20 20A'],['HAS','*'],['SKL','*']],at:'SKO 5B',pick:'Pocztex Skoroszewska 5B'}]},
+  else:[{opt:[
+   {id:'skl4',t:'Składkowskiego 4 · Żabka',m:[],at:'SKL 4',pick:'Żabka Składkowskiego 4'},
+   {id:'sko5b',t:'Skoroszewska 5B · Pocztex — 5C, 7, 9, 18, 20, 20A, Hassa 2/4',m:[['SKO','5B 5C 7~ 9~ 18~ 20 20A'],['HAS','*'],['SKL','*']],at:'SKO 5B',pick:'Pocztex Skoroszewska 5B'}]}]},
  {id:'sko11',t:'Skoroszewska 11 · Żabka — 22…26A + Starodęby 8/10/12',m:[['SKO','11~ 22-26'],['STA','8-12']],at:'SKO 11',pick:'Żabka Skoroszewska 11'},
  {id:'sta5',t:'Starodęby 5',m:[['STA','*']],at:'STA 5'}
 ];
@@ -276,6 +278,8 @@ function house(street,num){const A=ADDR[street];if(!A)return null;const k=String
  if(lo&&hi&&lo.n<h.n&&hi.n>h.n&&Math.hypot(lo.xy[0]-hi.xy[0],lo.xy[1]-hi.xy[1])<220){const t=(h.n-lo.n)/(hi.n-lo.n);return{xy:[lo.xy[0]+(hi.xy[0]-lo.xy[0])*t,lo.xy[1]+(hi.xy[1]-lo.xy[1])*t],exact:false,approx:true}}
  return best?{xy:best,exact:lo&&lo.n===h.n||hi&&hi.n===h.n?true:false,approx:!(lo&&lo.n===h.n)}:null}
 const at=s=>{if(!s)return null;const i=s.indexOf(' ');const r=house(N[s.slice(0,i)],s.slice(i+1));return r&&r.xy};
+/* «Żabka BW 9» → де вона стоїть насправді */
+const pickXY=t=>{const r=parseLine(String(t).replace(/^\S+ /,''));const h=r.k&&house(N[r.k],r.num);return h?h.xy:null};
 const locOf=s=>s.loc||(s.loc=snap(s.xy[0],s.xy[1],s.parcels[0]?N[s.parcels[0].k]:s.st||null));
 
 /* ---------- умови ---------- */
@@ -466,5 +470,5 @@ function tsp(from,stops,to){
  return best.map(i=>S[i-1])}
 const locOf2=s=>s.parcels?locOf(s):s.loc;
 
-G.TrasaEngine={short,spec,pnum,N,ALIAS,PROGRAM,init,build,parseLine,house,norm,snap,get graph(){return GR}};
+G.TrasaEngine={short,spec,pnum,N,ALIAS,PROGRAM,init,build,parseLine,house,norm,snap,pickXY,get graph(){return GR}};
 })(typeof window!=='undefined'?window:globalThis);
