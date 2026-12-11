@@ -171,7 +171,7 @@ function parseLine(raw){
 }
 
 /* ---------- мапа: адреси та дорожній граф ---------- */
-let MAP=null,ADDR=null,GR=null;
+let ADDR=null,GR=null;
 /* однойменні вулиці в іншому місці Варшави: беремо лише частину в нашому районі (центр, радіус у метрах) */
 /* межі району по номерах: [макс. парний, макс. непарний] */
 const LIMIT={REG:[88,81]};
@@ -182,36 +182,101 @@ function init(map){
   const names=[...new Set(map.addr.map(a=>a[3]))].filter(n=>!have.has(n));const lastCount={};for(const n of names){const l=norm(n).split(' ').pop();lastCount[l]=(lastCount[l]||0)+1}
   names.forEach((n,i)=>{const k='X'+i;N[k]=n;const a=norm(n);if(!used.has(a))KEYS.push({k,a});const l=a.split(' ').pop();if(l.length>=6&&l!==a&&lastCount[l]===1&&!lastUsed.has(l)&&!used.has(l))KEYS.push({k,a:l})});
   KEYS.sort((a,b)=>b.a.length-a.a.length||(b.d||0)-(a.d||0))}
- MAP=map;ADDR={};const KN={};for(const k in N)KN[N[k]]=k;
+ ADDR={};const KN={};for(const k in N)KN[N[k]]=k;
  for(const [x,y,hn,st] of map.addr){const rg=REGION[KN[st]];if(rg&&Math.hypot(x-rg[0],y-rg[1])>rg[2])continue;(ADDR[st]=ADDR[st]||{})[String(hn).toUpperCase().replace(/\s/g,'')]=[x,y]}
- // граф: вершини — точки доріг (цілі метри, спільні на перехрестях)
- const id=new Map(),X=[],Y=[],adj=[],names=[];
- const V=(x,y)=>{const k=x*1e6+y;let i=id.get(k);if(i===undefined){i=X.length;id.set(k,i);X.push(x);Y.push(y);adj.push([]);names.push(null)}return i};
- const SPEED=[11,9.5,7,4.5,3,4]; // м/с за класом
- for(const r of map.roads){const [cls,name,ow,...d]=r;if(cls===4)continue;let x=0,y=0,prev=-1;
-  for(let i=0;i<d.length;i+=2){x+=d[i];y+=d[i+1];const v=V(x,y);if(name&&!names[v])names[v]=name;
-   if(prev>=0&&prev!==v){const len=Math.hypot(X[v]-X[prev],Y[v]-Y[prev]);const c=len/SPEED[cls];adj[prev].push(v,c,len);if(!ow)adj[v].push(prev,c,len)}prev=v}}
- // індекс вершин по сітці 100 м для швидкої прив'язки
- const grid=new Map();for(let i=0;i<X.length;i++){if(!adj[i].length)continue;const k=Math.floor(X[i]/100)*1e5+Math.floor(Y[i]/100);(grid.get(k)||grid.set(k,[]).get(k)).push(i)}
- GR={X,Y,adj,names,grid,n:X.length};
-}
-function snap(x,y,street){const {X,Y,grid,names}=GR;let best=-1,bd=1e18,bs=-1,bsd=1e18;const gx=Math.floor(x/100),gy=Math.floor(y/100);
- for(let r=1;r<=3&&best<0;r++)for(let i=gx-r;i<=gx+r;i++)for(let j=gy-r;j<=gy+r;j++){const c=grid.get(i*1e5+j);if(!c)continue;for(const v of c){const d=(X[v]-x)**2+(Y[v]-y)**2;if(d<bd){bd=d;best=v}if(street&&names[v]===street&&d<bsd){bsd=d;bs=v}}}
- return bs>=0&&bsd<80*80?bs:best}
-// Дейкстра з однієї вершини (час у секундах)
-function dijkstra(src,targets){const {adj,n}=GR;const dist=new Float64Array(n).fill(Infinity),prev=new Int32Array(n).fill(-1);dist[src]=0;
- const hv=[src],hd=[0];const push=(v,d)=>{hv.push(v);hd.push(d);let i=hv.length-1;while(i>0){const p=(i-1)>>1;if(hd[p]<=hd[i])break;[hv[p],hv[i]]=[hv[i],hv[p]];[hd[p],hd[i]]=[hd[i],hd[p]];i=p}};
- const pop=()=>{const v=hv[0],d=hd[0],lv=hv.pop(),ld=hd.pop();if(hv.length){hv[0]=lv;hd[0]=ld;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<hv.length&&hd[l]<hd[m])m=l;if(r<hv.length&&hd[r]<hd[m])m=r;if(m===i)break;[hv[m],hv[i]]=[hv[i],hv[m]];[hd[m],hd[i]]=[hd[i],hd[m]];i=m}}return[v,d]};
- let left=targets?new Set(targets):null;
- while(hv.length){const [v,d]=pop();if(d>dist[v])continue;if(left){left.delete(v);if(!left.size)break}const a=adj[v];for(let i=0;i<a.length;i+=3){const w=a[i],nd=d+a[i+1];if(nd<dist[w]){dist[w]=nd;prev[w]=v;push(w,nd)}}}
- return{dist,prev}}
-const pathTo=(prev,t)=>{const p=[];for(let v=t;v>=0;v=prev[v])p.push(v);return p.reverse()};
+ // граф лише для району + 900 м навколо: рахується вдвічі швидше
+ const bx=[1e9,1e9,-1e9,-1e9];for(const k in ALIAS){const A=ADDR[N[k]];if(!A||k==='RYZ'||k==='DW')continue;for(const h in A){const [x,y]=A[h];if(Math.hypot(x,y)>3200)continue;bx[0]=Math.min(bx[0],x);bx[1]=Math.min(bx[1],y);bx[2]=Math.max(bx[2],x);bx[3]=Math.max(bx[3],y)}}
+ GR=makeGraph(map.roads,[bx[0]-900,bx[1]-900,bx[2]+900,bx[3]+900])}
 
-/* координати будинку: точний номер → той самий номер без літери → найближчий тієї ж парності */
+/* ---------- дорожній граф: ребро = шматок вулиці між перехрестями, стан = ребро + напрямок руху ----------
+   Завдяки цьому рахуються повороти й розвороти, а зупинка стоїть НА вулиці навпроти будинку, а не на найближчому перехресті. */
+const SPEED=[11,9.5,7,4.5,3,3];  // м/с за класом дороги
+const UTURN=24,DEADEND=9;        // с: розворот посеред вулиці; у глухому куті
+function makeGraph(roads,bx){
+ const id=new Map(),X=[],Y=[],cnt=[];
+ const V=(x,y)=>{const k=x*1e6+y;let i=id.get(k);if(i===undefined){i=X.length;id.set(k,i);X.push(x);Y.push(y);cnt.push(0)}return i};
+ const ways=[];for(const r of roads){const [cls,name,ow,...d]=r;if(cls===4)continue;const vs=[];let x=0,y=0;
+  for(let i=0;i<d.length;i+=2){x+=d[i];y+=d[i+1];const v=V(x,y);if(vs[vs.length-1]!==v)vs.push(v)}
+  if(vs.length<2)continue;vs.forEach((v,i)=>cnt[v]+=(i===0||i===vs.length-1)?2:1);ways.push({cls,name,ow:!!ow,vs})}
+ const E=[];
+ for(const w of ways){let st=0;for(let i=1;i<w.vs.length;i++)if(cnt[w.vs[i]]>1||i===w.vs.length-1){const vs=w.vs.slice(st,i+1);st=i;const cum=[0];for(let k=1;k<vs.length;k++)cum.push(cum[k-1]+Math.hypot(X[vs[k]]-X[vs[k-1]],Y[vs[k]]-Y[vs[k-1]]));
+  const len=cum[cum.length-1];const inb=v=>X[v]>=bx[0]&&X[v]<=bx[2]&&Y[v]>=bx[1]&&Y[v]<=bx[3];if(!inb(vs[0])&&!inb(vs[vs.length-1]))continue;E.push({a:vs[0],b:vs[vs.length-1],vs,cum,len,cls:w.cls,name:w.name,ow:w.ow,v:SPEED[w.cls],t:len/SPEED[w.cls],ok:true})}}
+ // стани та повороти
+ const nS=E.length*2,out=new Map(),add=(v,s)=>{const l=out.get(v);l?l.push(s):out.set(v,[s])};
+ const ends=s=>{const e=E[s>>1];return s&1?[e.b,e.a]:[e.a,e.b]};
+ const headOut=s=>{const e=E[s>>1],v=e.vs,n=v.length;const [p,q]=s&1?[v[n-1],v[n-2]]:[v[0],v[1]];return Math.atan2(Y[q]-Y[p],X[q]-X[p])};
+ const headIn=s=>{const e=E[s>>1],v=e.vs,n=v.length;const [p,q]=s&1?[v[1],v[0]]:[v[n-2],v[n-1]];return Math.atan2(Y[q]-Y[p],X[q]-X[p])};
+ const allow=s=>!(s&1&&E[s>>1].ow);
+ for(let s=0;s<nS;s++)if(allow(s))add(ends(s)[0],s);
+ const next=[],prevS=Array.from({length:nS},()=>[]);
+ for(let s=0;s<nS;s++){const l=[];next.push(l);if(!allow(s))continue;const v=ends(s)[1],o=out.get(v)||[];const hi=headIn(s);
+  for(const t of o){let c;if(t===(s^1))c=o.length===1?DEADEND:UTURN;
+   else{let a=headOut(t)-hi;a=Math.atan2(Math.sin(a),Math.cos(a));const aa=Math.abs(a); // y вниз: a>0 = праворуч
+    c=o.length<=2&&aa<.6?0:aa<.6?1:aa>2.6?12:a>0?3:5;
+    const cs=E[s>>1].cls,ct=E[t>>1].cls;if(ct<=1&&cs>1)c+=5;if(ct===5&&cs!==5)c+=6}
+   l.push(t,c);prevS[t].push(s)}}
+ // лише зв'язна частина мережі (щоб не стати на відрізаному дворі)
+ const reach=(adj,step)=>{const seen=new Uint8Array(nS),q=[root];seen[root]=1;while(q.length){const s=q.pop(),a=adj[s];for(let i=0;i<a.length;i+=step)if(!seen[a[i]]){seen[a[i]]=1;q.push(a[i])}}return seen};
+ let root=E.findIndex(e=>e.name==='Regulska')*2;const f=reach(next,2),b=reach(prevS,1);
+ E.forEach((e,i)=>{e.ok=!!(f[2*i]&&b[2*i])||!!(f[2*i+1]&&b[2*i+1])});
+ // сітка 60 м для прив'язки
+ const grid=new Map();E.forEach((e,i)=>{if(!e.ok)return;for(let k=1;k<e.vs.length;k++){const x0=X[e.vs[k-1]],y0=Y[e.vs[k-1]],x1=X[e.vs[k]],y1=Y[e.vs[k]],n=Math.ceil(Math.hypot(x1-x0,y1-y0)/40)||1;
+  for(let j=0;j<=n;j++){const key=Math.floor((x0+(x1-x0)*j/n)/60)*1e5+Math.floor((y0+(y1-y0)*j/n)/60);let c=grid.get(key);if(!c)grid.set(key,c=new Set());c.add(i)}}});
+ return{X,Y,E,next,nS,allow,grid,n:X.length,cache:new Map()}}
+
+/* точка → місце на дорозі {e:ребро, off:метри від початку, xy, d}. Спершу вулиця з адреси, інакше найближча проїзна */
+function snap(x,y,street){const {X,Y,E,grid}=GR;const seen=new Set();let any=null,own=null;const gx=Math.floor(x/60),gy=Math.floor(y/60);
+ for(let r=0;r<=6;r++){for(let i=gx-r;i<=gx+r;i++)for(let j=gy-r;j<=gy+r;j++){if(r&&Math.max(Math.abs(i-gx),Math.abs(j-gy))<r)continue;const c=grid.get(i*1e5+j);if(!c)continue;
+   for(const ei of c){if(seen.has(ei))continue;seen.add(ei);const e=E[ei];
+    for(let k=1;k<e.vs.length;k++){const ax=X[e.vs[k-1]],ay=Y[e.vs[k-1]],dx=X[e.vs[k]]-ax,dy=Y[e.vs[k]]-ay,L2=dx*dx+dy*dy||1;const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L2)),px=ax+t*dx,py=ay+t*dy,d=Math.hypot(px-x,py-y);
+     const w=d+(e.cls===5?15:0);const mk=()=>({e:ei,off:e.cum[k-1]+t*Math.sqrt(L2),xy:[px,py],d,w});
+     if(!any||w<any.w)any=mk();if(street&&e.name===street&&(!own||d<own.d))own=mk()}}}
+  if(own&&own.d<(r)*60)break;if(any&&any.w<r*60&&(!street||r>=2))break}
+ // адреса дає вулицю: стаємо на ній, якщо вона справді поруч (далекий будинок у глибині двору → найближчий проїзд)
+ return own&&(own.d<=75||own.d<any.d+40)?own:any}
+
+/* час від місця (у напрямку dir) до початку кожного ребра-напрямку */
+function flood(loc,dir){const g=GR,{E,next,nS,cache}=g;const key=loc.e+':'+Math.round(loc.off)+':'+dir;const c=cache.get(key);if(c)return c;
+ const st=new Float32Array(nS).fill(Infinity),prev=new Int32Array(nS).fill(-1);const e=E[loc.e],s0=loc.e*2+dir;
+ const hv=[],hd=[];const push=(v,d)=>{let i=hv.length;hv.push(v);hd.push(d);while(i>0){const p=(i-1)>>1;if(hd[p]<=d)break;hv[i]=hv[p];hd[i]=hd[p];i=p}hv[i]=v;hd[i]=d};
+ const relax=(s,d,from)=>{const a=next[s];for(let i=0;i<a.length;i+=2){const t=a[i],nd=d+a[i+1];if(nd<st[t]-1e-4){st[t]=nd;prev[t]=from;push(t,nd)}}};
+ relax(s0,(dir?loc.off:e.len-loc.off)/e.v,-2);
+ while(hv.length){const s=hv[0],d=hd[0],lv=hv.pop(),ld=hd.pop(),n=hv.length;if(n){let i=0;for(;;){let m=2*i+1;if(m>=n)break;if(m+1<n&&hd[m+1]<hd[m])m++;if(hd[m]>=ld)break;hv[i]=hv[m];hd[i]=hd[m];i=m}hv[i]=lv;hd[i]=ld}
+  if(d>st[s]+1e-3)continue;relax(s,st[s]+E[s>>1].t,s)}
+ const r={st,prev};if(cache.size>700)cache.clear();cache.set(key,r);return r}
+const dirOK=(loc,d)=>!(d&&GR.E[loc.e].ow);
+/* час A(напрямок da) → B(напрямок db) без розвороту на місці */
+function legT(A,da,B,db){if(!dirOK(A,da)||!dirOK(B,db))return 1e6;const e=GR.E[B.e];
+ if(A.e===B.e&&da===db){const d=(B.off-A.off)*(da?-1:1);if(d>=-1)return Math.max(0,d)/e.v}
+ const t=flood(A,da).st[B.e*2+db]+(db?e.len-B.off:B.off)/e.v;return isFinite(t)?t:1e6}
+/* матриця 2×2: приїхав у напрямку d → приїхав до B у напрямку d' (на місці можна розвернутись за UTURN) */
+function legW(A,B,free){const m=[0,0,0,0];for(let d=0;d<2;d++)for(let q=0;q<2;q++){const a=legT(A,d,B,q),b=legT(A,d^1,B,q)+(free?0:UTURN);m[d*2+q]=Math.min(a,b)}return m}
+const legMin=(A,B)=>Math.min(...legW(A,B,true));
+/* ланцюг місць → найкращі напрямки → шлях для кожного відрізка */
+function chain(locs){const n=locs.length;if(!n)return[];let c=[0,0];const bk=[null];
+ for(let i=1;i<n;i++){const nc=[1e9,1e9],b=[null,null];for(let d=0;d<2;d++)for(let dd=0;dd<2;dd++){const pen=c[d]+(d===dd||i===1?0:UTURN);for(let q=0;q<2;q++){const v=pen+legT(locs[i-1],dd,locs[i],q);if(v<nc[q]){nc[q]=v;b[q]=[d,dd]}}}c=nc;bk.push(b)}
+ const legs=Array(n).fill(null);let q=c[0]<=c[1]?0:1;for(let i=n-1;i>0;i--){const b=bk[i][q];if(!b){q=0;continue}const [d,dd]=b;legs[i]=route(locs[i-1],dd,locs[i],q);q=d}return legs}
+function route(A,da,B,db){const {E,X,Y}=GR;const sec=legT(A,da,B,db);if(sec>=1e6)return null;
+ const part=(ei,d,from,to)=>{const e=E[ei],o=[];const idx=e.vs.map((v,k)=>k).filter(k=>d?e.cum[k]<from&&e.cum[k]>to:e.cum[k]>from&&e.cum[k]<to);if(d)idx.reverse();for(const k of idx)o.push([X[e.vs[k]],Y[e.vs[k]]]);return o};
+ let pts=[A.xy],ed=[];const dd=(B.off-A.off)*(da?-1:1);
+ if(A.e===B.e&&da===db&&dd>=-1)pts.push(...part(A.e,da,A.off,B.off));
+ else{const {prev}=flood(A,da);const ch=[];let s=prev[B.e*2+db];while(s>=0){ch.push(s);s=prev[s]}ch.reverse();
+  const eA=E[A.e],vx=(ei,d,end)=>{const e=E[ei];const v=(d^(end?1:0))?e.b:e.a;return[X[v],Y[v]]};
+  pts.push(...part(A.e,da,A.off,da?-1:eA.len+1));
+  for(const s of ch){const e=E[s>>1],vs=s&1?e.vs.slice().reverse():e.vs;for(const v of vs)pts.push([X[v],Y[v]]);ed.push(s>>1)}
+  pts.push(vx(B.e,db,false),...part(B.e,db,db?E[B.e].len:0,B.off))}
+ pts.push(B.xy);pts=pts.filter((p,i)=>!i||Math.hypot(p[0]-pts[i-1][0],p[1]-pts[i-1][1])>.5);if(pts.length<2)pts.push(B.xy);
+ let m=0;for(let i=1;i<pts.length;i++)m+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);return{sec,m,pts}}
+
+/* координати будинку: точний номер → той самий номер без літери → між сусідніми номерами тієї ж сторони */
 function house(street,num){const A=ADDR[street];if(!A)return null;const k=String(num).toUpperCase();if(A[k])return{xy:A[k],exact:true};
  const h=pnum(k);if(!h)return null;if(A[String(h.n)])return{xy:A[String(h.n)],exact:false};
- let best=null,bd=1e9;for(const key in A){const q=pnum(key);if(!q)continue;const d=Math.abs(q.n-h.n)+(q.n%2!==h.n%2?1000:0);if(d<bd){bd=d;best=A[key]}}return best?{xy:best,exact:false,approx:true}:null}
+ let lo=null,hi=null,best=null,bd=1e9;for(const key in A){const q=pnum(key);if(!q)continue;const same=q.n%2===h.n%2,d=Math.abs(q.n-h.n)+(same?0:1000);if(d<bd){bd=d;best=A[key]}
+  if(same){if(q.n<=h.n&&(!lo||q.n>lo.n))lo={n:q.n,xy:A[key]};if(q.n>=h.n&&(!hi||q.n<hi.n))hi={n:q.n,xy:A[key]}}}
+ if(lo&&hi&&lo.n<h.n&&hi.n>h.n&&Math.hypot(lo.xy[0]-hi.xy[0],lo.xy[1]-hi.xy[1])<220){const t=(h.n-lo.n)/(hi.n-lo.n);return{xy:[lo.xy[0]+(hi.xy[0]-lo.xy[0])*t,lo.xy[1]+(hi.xy[1]-lo.xy[1])*t],exact:false,approx:true}}
+ return best?{xy:best,exact:lo&&lo.n===h.n||hi&&hi.n===h.n?true:false,approx:!(lo&&lo.n===h.n)}:null}
 const at=s=>{if(!s)return null;const i=s.indexOf(' ');const r=house(N[s.slice(0,i)],s.slice(i+1));return r&&r.xy};
+const locOf=s=>s.loc||(s.loc=snap(s.xy[0],s.xy[1],s.parcels[0]?N[s.parcels[0].k]:s.st||null));
 
 /* ---------- умови ---------- */
 function testCond(c,P){if(!c)return true;if(c.not)return!testCond(c.not,P);
@@ -220,140 +285,186 @@ function testCond(c,P){if(!c)return true;if(c.not)return!testCond(c.not,P);
 /* розгорнути програму в план (лінійний список вузлів) за наявними посилками */
 function unroll(prog,P,out){for(const n of prog){if(n.if){unroll(testCond(n.if,P)?n.then:(n.else||[]),P,out)}else out.push(n)}return out}
 
-/* ---------- головна функція ---------- */
+const cmpN=(a,b)=>(a.h.n-b.h.n)||(a.h.l<b.h.l?-1:a.h.l>b.h.l?1:0);
+const mid=ps=>[ps.reduce((s,p)=>s+p.xy[0],0)/ps.length,ps.reduce((s,p)=>s+p.xy[1],0)/ps.length];
+const WALK=85;
+/* кластери «пішки»: вздовж вулиці, обидві сторони разом (крім Jerozolimskie — там дорогу не перейти) */
+function walkClusters(ps,R,desc){
+ const byStreet={};for(const p of ps)if(p.xy)(byStreet[p.k]=byStreet[p.k]||[]).push(p);
+ const groups=[];
+ for(const k in byStreet){const q=byStreet[k];
+  // вісь вулиці: від менших номерів до більших
+  const [cx,cy]=mid(q);let sxx=0,sxy=0,syy=0;for(const p of q){const dx=p.xy[0]-cx,dy=p.xy[1]-cy;sxx+=dx*dx;sxy+=dx*dy;syy+=dy*dy}
+  const ang=.5*Math.atan2(2*sxy,sxx-syy);let ax=Math.cos(ang),ay=Math.sin(ang);
+  let cor=0;for(const p of q)cor+=((p.xy[0]-cx)*ax+(p.xy[1]-cy)*ay)*(p.h.n-q[0].h.n);if(cor<0){ax=-ax;ay=-ay}
+  const tp=p=>(p.xy[0]-cx)*ax+(p.xy[1]-cy)*ay;q.sort((a,b)=>tp(a)-tp(b)||cmpN(a,b));
+  const noCross=k==='JER';let g=null;
+  for(const p of q){if(g&&Math.hypot(p.xy[0]-g.seed[0],p.xy[1]-g.seed[1])<=R&&(!noCross||p.h.n%2===g.ps[0].h.n%2))g.ps.push(p);else{g={ps:[p],seed:p.xy,k};groups.push(g)}}}
+ for(const g of groups){g.ps.sort(cmpN);g.xy=mid(g.ps)}
+ if(desc)groups.reverse();
+ return groups}
+/* ріг двох вулиць: якщо місця паркування поруч і все близько — це одна зупинка */
+function mergeCorners(stops){for(let i=0;i<stops.length;i++)for(let j=i+1;j<stops.length;j++){const a=stops[i],b=stops[j];if(!a.parcels.length||!b.parcels.length||a.parcels[0].k==='JER'||b.parcels[0].k==='JER')continue;
+  const la=locOf(a),lb=locOf(b);if(Math.hypot(la.xy[0]-lb.xy[0],la.xy[1]-lb.xy[1])>35)continue;const ps=a.parcels.concat(b.parcels),c=mid(ps);if(ps.some(p=>Math.hypot(p.xy[0]-c[0],p.xy[1]-c[1])>55))continue;
+  const big=a.parcels.length>=b.parcels.length?a:b;stops[i]=Object.assign({},big,{parcels:big===a?ps:b.parcels.concat(a.parcels),loc:big.loc,pick:a.pick||b.pick});stops[i].t=uniqNums(stops[i].parcels,true);stops.splice(j,1);j=i}
+ return stops}
+
+/* ---------- головна функція ----------
+ opt: pickups{назва:bool}, post, walkMin, start:[x,y]|null, now:хв від півночі, perParcel/perStop:хв,
+      free:true — найкоротший об'їзд усього, що лишилось, без моєї програми,
+      all:усі посилки дня (для умов програми), lastId:остання пройдена зупинка, donePicks:[назви], doneIds:[id]
+ посилка: {k,num,count,due:хв від півночі, later:true} */
 function build(lines,opt){
- opt=Object.assign({pickups:{},post:false,start:null,walkMin:5},opt||{});
- const P=[];lines.forEach((ln,i)=>{if(!String(ln).trim())return;const r=typeof ln==='object'?ln:parseLine(ln);r.i=i;r.h=pnum(r.num);P.push(r)});
- const plan=unroll(PROGRAM,P,[]);
- // список усіх «місць», куди можна віднести посилку (зупинки, зупинки всередині opt, динамічні блоки)
+ opt=Object.assign({pickups:{},post:false,start:null,walkMin:5,now:8*60,perParcel:1.8,perStop:1,free:false,all:null,lastId:null,donePicks:[],doneIds:[]},opt||{});
+ const read=ln=>{const r=typeof ln==='object'?ln:parseLine(ln);if(r.urgent&&!r.due)r.due=720;r.h=pnum(r.num);return r};
+ const P=[];lines.forEach((ln,i)=>{if(!String(ln).trim())return;const r=read(ln);r.i=i;P.push(r)});
+ const PA=opt.all?opt.all.map(read):P;
+ const plan=unroll(PROGRAM,PA,[]);
+ const base=id=>String(id).split('.')[0];
+ const piOf=id=>plan.findIndex(n=>(n.id||n.dyn)===id||(n.opt&&n.opt.some(o=>o.id===id)));
+ const lastPi=opt.lastId?piOf(base(opt.lastId)):-1,doneIds=new Set(opt.doneIds.map(base)),donePicks=new Set(opt.donePicks);
  const slots=[];plan.forEach((n,pi)=>{if(n.opt)n.opt.forEach(s=>slots.push({n:s,pi}));else slots.push({n,pi})});
- const matchers=slots.map(s=>(s.n.m||[]).filter(([k,sp,c])=>testCond(c,P)).map(([k,sp])=>({k,f:spec(sp)})));
- const bySlot=slots.map(()=>[]),loose=[],unknown=[];
+ const matchers=slots.map(s=>(s.n.m||[]).filter(([k,sp,c])=>testCond(c,PA)).map(([k,sp])=>({k,f:spec(sp)})));
+ const bySlot=slots.map(()=>[]),loose=[],unknown=[],laterP=[],alone=[];
  for(const p of P){
   if(!p.k||!p.h){unknown.push(p);continue}
   const lim=LIMIT[p.k];if(lim&&p.h.n>(p.h.n%2?lim[1]:lim[0])){p.out=true;unknown.push(p);continue}
+  const hx=house(N[p.k],p.num);p.xy=hx?hx.xy:null;p.approx=hx?!!hx.approx:true;
   let best=-1,bs=0;matchers.forEach((ms,si)=>{for(const m of ms){if(m.k!==p.k)continue;const v=m.f(p.h);if(v>bs){bs=v;best=si}}});
+  if(p.later&&p.xy&&best>=0){laterP.push(p);continue}
   if(best>=0)bySlot[best].push(p);else loose.push(p);
  }
- // посилки поза шаблоном → до найближчої (по мапі) зупинки, з позначкою
- for(const p of loose){const hx=house(N[p.k],p.num);if(!hx){unknown.push(p);continue}let bi=-1,bd=1e18;
-  slots.forEach((s,si)=>{const pts=bySlot[si].map(q=>house(N[q.k],q.num)).filter(Boolean).map(h=>h.xy);const a=at(s.n.at);if(a)pts.push(a);
-   for(const q of pts){const d=(q[0]-hx.xy[0])**2+(q[1]-hx.xy[1])**2;if(d<bd){bd=d;bi=si}}});
-  if(bi>=0&&bd<350*350){p.loose=Math.round(Math.sqrt(bd));bySlot[bi].push(p)}else{p.out=true;unknown.push(p)}}
+ // посилки поза шаблоном: зовсім поруч (≤90 м) — до тієї зупинки, далі — окрема зупинка в найзручнішому місці маршруту
+ for(const p of loose){if(!p.xy){unknown.push(p);continue}let bi=-1,bd=1e18;
+  slots.forEach((s,si)=>{const pts=bySlot[si].filter(q=>q.xy).map(q=>q.xy);const a=at(s.n.at);if(a)pts.push(a);
+   for(const q of pts){const d=Math.hypot(q[0]-p.xy[0],q[1]-p.xy[1]);if(d<bd){bd=d;bi=si}}});
+  if(bi<0||bd>=350){p.out=true;unknown.push(p);continue}
+  p.loose=Math.round(bd);if(p.later)laterP.push(p);else if(bd<=90||slots[bi].n.dyn)bySlot[bi].push(p);else alone.push(p)}
  // ---- вузли → зупинки ----
- const WALK=85;
- /* кластери «пішки»: вздовж вулиці, обидві сторони разом (крім Jerozolimskie — там дорогу не перейти) */
- function walkClusters(ps,R,desc){
-  const cmpN=(a,b)=>(a.h.n-b.h.n)||(a.h.l<b.h.l?-1:a.h.l>b.h.l?1:0);
-  const withXY=ps.filter(p=>p.xy),noXY=ps.filter(p=>!p.xy);
-  const byStreet={};for(const p of withXY)(byStreet[p.k]=byStreet[p.k]||[]).push(p);
-  let groups=[];
-  for(const k in byStreet){const q=byStreet[k];
-   // вісь вулиці: від менших номерів до більших
-   const cx=q.reduce((s,p)=>s+p.xy[0],0)/q.length,cy=q.reduce((s,p)=>s+p.xy[1],0)/q.length;
-   let sxx=0,sxy=0,syy=0;for(const p of q){const dx=p.xy[0]-cx,dy=p.xy[1]-cy;sxx+=dx*dx;sxy+=dx*dy;syy+=dy*dy}
-   const ang=.5*Math.atan2(2*sxy,sxx-syy);let ax=Math.cos(ang),ay=Math.sin(ang);
-   let cor=0;for(const p of q)cor+=((p.xy[0]-cx)*ax+(p.xy[1]-cy)*ay)*(p.h.n-q[0].h.n);if(cor<0){ax=-ax;ay=-ay}
-   const tp=p=>(p.xy[0]-cx)*ax+(p.xy[1]-cy)*ay;q.sort((a,b)=>tp(a)-tp(b)||cmpN(a,b));
-   const noCross=k==='JER';let g=null;
-   for(const p of q){if(g&&Math.hypot(p.xy[0]-g.seed[0],p.xy[1]-g.seed[1])<=R&&(!noCross||p.h.n%2===g.ps[0].h.n%2))g.ps.push(p);else{g={ps:[p],seed:p.xy,t:tp(p),k};groups.push(g)}}}
-  for(const g of groups){g.ps.sort(cmpN);g.xy=[g.ps.reduce((s,p)=>s+p.xy[0],0)/g.ps.length,g.ps.reduce((s,p)=>s+p.xy[1],0)/g.ps.length]}
-  // порядок: вулиця за вулицею в порядку першої появи, всередині — вздовж осі
-  if(desc)groups.reverse();
-  for(const p of noXY)groups.push({ps:[p],xy:null});
-  return groups}
- const mkStop=(def,parcels,xy,extra)=>Object.assign({id:def.id,t:def.t,parcels,xy,pick:def.pick||null,note:def.note||'',brk:!!def.brk},extra||{});
- const isOn=(name,dflt)=>opt.pickups[name]!==undefined?!!opt.pickups[name]:dflt!==false;
- function expand(def,si){
+ const start=opt.start?{loc:snap(opt.start[0],opt.start[1])}:null;
+ const cost=(a,b)=>a&&b?legMin(a,b):0;
+ const mkStop=(def,parcels,xy,extra)=>Object.assign({id:def.id,t:def.t,parcels,xy,st:def.at?N[def.at.split(' ')[0]]:null,pick:def.pick||null,note:def.note||'',brk:!!def.brk},extra||{});
+ const sid=(b,p)=>b+'.'+p.k+p.num;
+ const isOn=(name,dflt)=>!donePicks.has(name)&&(opt.pickups[name]!==undefined?!!opt.pickups[name]:dflt!==false);
+ function expand(def,si,pi){
   const ps=bySlot[si]||[];
-  for(const p of ps){const hx=house(N[p.k],p.num);p.xy=hx?hx.xy:null;p.approx=hx?!hx.exact:true}
-  const pickOn=def.pick&&isOn(def.pick,true);
-  if(def.post)return[mkStop(def,[],at(def.at),opt.post?{}:{via:true,t:'Повз пошту BW 6 (відмов нема)'})];
-  if(def.via)return[mkStop(def,[],at(def.at),{via:true})];
+  const pickOn=def.pick&&isOn(def.pick,true),pick=pickOn?def.pick:null;
+  if(def.post||def.via){if(doneIds.has(def.id)||pi<=lastPi)return[];return[mkStop(def,[],at(def.at),def.post&&opt.post?{}:{via:true,t:def.post?'Повз пошту BW 6 (відмов нема)':def.t})]}
   if(!ps.length&&!pickOn)return[];
-  const cmp=(a,b)=>(a.h.n-b.h.n)||(a.h.l<b.h.l?-1:a.h.l>b.h.l?1:0);
   if(def.split===undefined){
-   const sorted=def.ord==='spec'?ps:ps.slice().sort(cmp);if(def.ord==='desc')sorted.reverse();
-   let xy=at(def.at);if(!xy){const q=ps.filter(p=>p.xy);xy=q.length?[q.reduce((s,p)=>s+p.xy[0],0)/q.length,q.reduce((s,p)=>s+p.xy[1],0)/q.length]:null}
-   return[mkStop(def,sorted,xy)]}
-  // розбиття на кілька зупинок по відстані між будинками
-  let groups;
-  if(def.split>0)groups=walkClusters(ps,Math.max(def.split,WALK),def.ord==='desc');
-  else{const sorted=ps.slice().sort(cmp);if(def.ord==='desc')sorted.reverse();groups=[];
+   const sorted=def.ord==='spec'?ps:ps.slice().sort(cmpN);if(def.ord==='desc')sorted.reverse();
+   let xy=at(def.at),loc;if(!xy){const q=ps.filter(p=>p.xy);xy=q.length?mid(q):null}
+   return[mkStop(def,sorted,xy,{pick,brk:!!def.brk&&ps.length>0})]}
+  let groups;const good=ps.filter(p=>p.xy);ps.filter(p=>!p.xy).forEach(p=>unknown.push(p));
+  if(def.split>0)groups=walkClusters(good,Math.max(def.split,WALK),def.ord==='desc');
+  else{const sorted=good.slice().sort(cmpN);if(def.ord==='desc')sorted.reverse();groups=[];
    for(const p of sorted){const g=groups[groups.length-1];if(g&&p.k===g.ps[0].k&&p.num===g.ps[0].num)g.ps.push(p);else groups.push({ps:[p],xy:p.xy})}}
-  const out=groups.map((g,i)=>mkStop(def,g.ps,g.xy,{id:def.id+'.'+i,t:def.t.split(' — ')[0]+' · '+uniqNums(g.ps)}));
-  if(pickOn&&def.pickAt){const pxy=at(def.pickAt);const ix=out.findIndex(s=>s.xy&&Math.hypot(s.xy[0]-pxy[0],s.xy[1]-pxy[1])<60);
-   if(ix>=0)out[ix].pick=def.pick;else{ // вставити пікап між найближчими
-    out.push(mkStop(def,[],pxy,{id:def.id+'.p',t:def.pick}));}}
+  const out=groups.map(g=>mkStop(def,g.ps,g.xy,{id:sid(def.id,g.ps[0]),st:null,pick:null,t:def.t.split(' — ')[0]+' · '+uniqNums(g.ps)}));
+  if(pickOn){const pxy=at(def.pickAt||def.at);const ix=out.findIndex(s=>s.xy&&Math.hypot(s.xy[0]-pxy[0],s.xy[1]-pxy[1])<60);
+   if(ix>=0)out[ix].pick=pick;else{const ps0=mkStop(def,[],pxy,{id:def.id+'.p',t:pick,pick});insertBest(out,ps0,0)}}
   return out}
- // посилки «до 12:00»
- const urgentIds=new Set(P.filter(p=>p.urgent).map(p=>p.i));
- let seq=[];const dynBlocks=[];
+ let seq=[];
  plan.forEach((n,pi)=>{
-  if(n.opt){const parts=[];n.opt.forEach(d=>{const si=slots.findIndex(s=>s.n===d);parts.push(...expand(d,si))});if(parts.length)seq.push({opt:parts,pi});return}
+  if(n.opt){const parts=[];n.opt.forEach(d=>parts.push(...expand(d,slots.findIndex(s=>s.n===d),pi)));if(parts.length)seq.push({opt:parts,pi});return}
   const si=slots.findIndex(s=>s.n===n);
   if(n.dyn){
-   const ps=bySlot[si];ps.forEach(p=>{const hx=house(N[p.k],p.num);p.xy=hx?hx.xy:null;p.approx=hx?!hx.exact:true});
-   // одна зупинка = будинки, які обходжу пішки з одного паркування (обидві сторони вулиці)
-   const cl=walkClusters(ps.filter(p=>p.xy),WALK,false);
-   const stops=cl.map((c,i)=>({id:n.dyn+'.'+i,t:uniqNums(c.ps,true),parcels:c.ps.sort((a,b)=>a.k.localeCompare(b.k)||a.h.n-b.h.n),xy:c.xy,pick:null,dyn:true}));
-   for(const pk of n.pick||[]){if(!isOn(pk.t,pk.on))continue;const xy=at(pk.at);const s=stops.find(s=>Math.hypot(s.xy[0]-xy[0],s.xy[1]-xy[1])<40);if(s)s.pick=pk.t;else stops.push({id:n.dyn+'.'+pk.at,t:pk.t,parcels:[],xy,pick:pk.t,dyn:true})}
-   for(const p of ps.filter(p=>!p.xy))unknown.push(p);
+   const ps=bySlot[si];for(const p of ps)if(!p.xy)unknown.push(p);
+   let stops=walkClusters(ps.filter(p=>p.xy),WALK,false).map(c=>({id:sid(n.dyn,c.ps[0]),t:uniqNums(c.ps,true),parcels:c.ps,xy:c.xy,pick:null,dyn:true}));
+   stops=mergeCorners(stops);
+   for(const pk of n.pick||[]){if(!isOn(pk.t,pk.on))continue;const xy=at(pk.at);const s=stops.find(s=>Math.hypot(s.xy[0]-xy[0],s.xy[1]-xy[1])<45);if(s)s.pick=pk.t;else stops.push({id:n.dyn+'.'+pk.at,t:pk.t,parcels:[],xy,st:N[pk.at.split(' ')[0]],pick:pk.t,dyn:true})}
    if(stops.length)seq.push({opt:stops,dyn:n.dyn,t:n.t,pi});return}
-  const st=expand(n,si);
+  const st=expand(n,si,pi);
   // «якщо посилок на BW 26 багато — пішки до 41»
-  if(n.walkTo&&st.length){const cnt=st[0].parcels.reduce((s,p)=>s+(p.count||1),0);if(cnt>=(n.walkMin||opt.walkMin))st[0].walkTo=n.walkTo}
+  if(n.walkTo&&st.length){const cnt=st[0].parcels.reduce((s,p)=>s+(p.count||1),0);if(cnt>=(opt.walkMin||n.walkMin))st[0].walkTo=n.walkTo}
   st.forEach(x=>x.pi=pi);seq.push(...st)});
- // пішки: злиття
  for(let i=0;i<seq.length;i++){const s=seq[i];if(s.walkTo){const j=seq.findIndex(x=>x.id===s.walkTo);if(j>i){s.parcels=s.parcels.concat(seq[j].parcels);s.pick=seq[j].pick||s.pick;s.t+=' + пішки до 41';seq.splice(j,1)}}}
- // термінові: зупинки з такими посилками → одразу після «urgentAfter»
- if(urgentIds.size){const anchor=PROGRAM.find(n=>n.urgentAfter).id;const moved=[];
-  seq=seq.filter(s=>{if(s.opt){return true}if(s.parcels.some(p=>urgentIds.has(p.i))){s.urgent=true;moved.push(s);return false}return true});
-  const api=plan.findIndex(n=>n.id===anchor);let ai=-1;seq.forEach((s,i)=>{if(s.pi<=api)ai=i});
-  seq.splice(ai+1,0,...moved)}
- // ---- впорядкування блоків opt/dyn найкоротшим шляхом між сусідами ----
- const startXY=opt.start||at('JER 224');
- const flat=[];let cur=startXY;
- for(let i=0;i<seq.length;i++){const s=seq[i];
-  if(!s.opt){flat.push(s);if(s.xy)cur=s.xy;continue}
-  let nx=null;for(let j=i+1;j<seq.length&&!nx;j++){const q=seq[j];nx=q.opt?null:q.xy}
-  const ord=tsp(cur,s.opt,nx);ord.forEach(x=>flat.push(x));if(ord.length)cur=ord[ord.length-1].xy}
+ const soloStops=walkClusters(alone,WALK,false).map(c=>({id:sid('solo',c.ps[0]),t:uniqNums(c.ps,true),parcels:c.ps,xy:c.xy,pick:null}));
+ const laterStops=mergeCorners(walkClusters(laterP,WALK,false).map(c=>({id:sid('later',c.ps[0]),t:uniqNums(c.ps,true),parcels:c.ps,xy:c.xy,pick:null,later:true})));
+ // ---- строки «до …» і час ----
+ const dueOf=s=>{let d=0;for(const p of s.parcels)if(p.due&&(!d||p.due<d))d=p.due;return d};
+ const serve=s=>s.via?0:opt.perStop+s.parcels.reduce((a,p)=>a+(p.count||1),0)*opt.perParcel;
+ function clock(list){let t=opt.now,prev=start&&start.loc;for(const s of list){if(!s.xy){s.eta=t;continue}const l=locOf(s);t+=cost(prev,l)/60;s.eta=t;t+=serve(s);prev=l}return list}
+ function insertBest(list,s,lo,hi,okFn){const l=locOf(s);let bi=-1,bc=Infinity;if(hi===undefined)hi=list.length;
+  for(let i=lo;i<=hi;i++){const a=i?locOf(list[i-1]):start&&start.loc,b=i<list.length?locOf(list[i]):null;const c=cost(a,l)+cost(l,b)-cost(a,b);if(c<bc&&(!okFn||okFn(i))){bc=c;bi=i}}
+  if(bi>=0)list.splice(bi,0,s);return bi}
+ // ---- порядок ----
+ function arrange(skip){const keep=s=>!skip.has(s.id);let flat=[];
+  if(opt.free){const all=[];for(const s of seq)all.push(...(s.opt||[s]));const pts=all.concat(soloStops).filter(s=>s.xy&&!s.via&&keep(s));
+   return tsp(start||{loc:snap(...at('JER 224'))},pts,null)}
+  // хвостики з уже пройдених місць (кілька зупинок) не тягнуть назад на початок — вставляю їх по дорозі
+  let body=seq,tails=[];if(lastPi>0){const before=seq.filter(s=>s.pi<lastPi),n=before.reduce((a,s)=>a+(s.opt?s.opt.length:1),0);if(n&&n<=5){body=seq.filter(s=>s.pi>=lastPi);tails=before.flatMap(s=>s.opt||[s])}}
+  let cur=start||{loc:snap(...at('JER 224'))};
+  body.forEach((s,i)=>{if(!s.opt){if(keep(s)){flat.push(s);if(s.xy)cur=s}return}
+   let nx=null;for(let j=i+1;j<body.length&&!nx;j++){if(body[j].opt)break;if(body[j].xy&&keep(body[j]))nx=body[j]}
+   const ord=tsp(cur,s.opt.filter(keep),nx);flat.push(...ord);if(ord.length)cur=ord[ord.length-1]});
+  flat=flat.filter(s=>s.xy||s.parcels.length);const real=flat.filter(s=>s.xy);
+  for(const s of tails.concat(soloStops))if(keep(s)&&!s.via)insertBest(real,s,0);
+  return real.concat(flat.filter(s=>!s.xy))}
+ const key=s=>s.parcels.length?'':s.id;
+ const everything=seq.flatMap(s=>s.opt||[s]).concat(soloStops);
+ let flat=clock(arrange(new Set()));
+ const MARGIN=10;const rush=flat.filter(s=>{const d=dueOf(s);return d&&s.eta>d-MARGIN});
+ if(rush.length){const all=flat.filter(s=>dueOf(s));
+  // ті, що не встигають: вийняти, решту впорядкувати заново, потім вставити найдешевше місце, де встигаю все
+  flat=clock(arrange(new Set(rush.map(s=>s.id))));
+  const api=opt.free?-1:flat.map(s=>base(s.id)).lastIndexOf('apt17'); // звичка: термінові — після Apartamentowa, якщо час дозволяє
+  rush.sort((a,b)=>dueOf(a)-dueOf(b)||a.eta-b.eta);
+  for(const s of rush){const fits=i=>{const t=clock(flat.slice(0,i).concat(s,flat.slice(i)));return t.every(x=>{const d=dueOf(x);return !d||x.eta<=d-5||(x!==s&&x.miss)})};
+   let i=api>=0?insertBest(flat,s,api+1,undefined,fits):-1;if(i<0)i=insertBest(flat,s,0,undefined,fits);
+   if(i<0){s.miss=true;i=insertBest(flat,s,0,Math.min(flat.length,flat.filter(x=>x.miss).length))}}
+  clock(flat)}
+ for(const s of flat){const d=dueOf(s);if(d){s.due=d;s.late=s.eta>d;s.urgent=true}}
+ if(laterStops.length){const last=flat[flat.length-1];flat=flat.concat(tsp(last||start||laterStops[0],laterStops,null));clock(flat)}
  // ---- дороги між зупинками ----
- let prevV=opt.start?snap(startXY[0],startXY[1]):-1,total=0,dist=0;
- for(const s of flat){if(!s.xy){s.leg=null;continue}const street=s.parcels[0]?N[s.parcels[0].k]:null;const v=snap(s.xy[0],s.xy[1],street);s.v=v;
-  if(prevV<0){prevV=v;s.leg=null;continue}
-  const {dist:dd,prev}=dijkstra(prevV,[v]);const path=pathTo(prev,v);let len=0;for(let i=1;i<path.length;i++){const a=GR.adj[path[i-1]];for(let k=0;k<a.length;k+=3)if(a[k]===path[i]){len+=a[k+2];break}}
-  s.leg={sec:dd[v],m:len,pts:path.map(i=>[GR.X[i],GR.Y[i]])};total+=dd[v]||0;dist+=len;prevV=v}
- const nParcels=P.reduce((s,p)=>s+(p.count||1),0);
- return{stops:flat,unknown,plan:plan.map(n=>n.id||n.dyn||'opt'),driveSec:total,driveM:dist,nParcels,parsed:P};
+ const on=flat.filter(s=>s.xy),legs=chain((start?[start.loc]:[]).concat(on.map(locOf)));if(start)legs.shift();
+ let total=0,dist=0;flat.forEach(s=>s.leg=null);on.forEach((s,i)=>{s.park=s.loc.xy;s.leg=legs[i]||null;if(legs[i]){total+=legs[i].sec;dist+=legs[i].m}});
+ return{stops:flat,unknown,plan:plan.map(n=>n.id||n.dyn||'opt'),driveSec:total,driveM:dist,nParcels:P.reduce((s,p)=>s+(p.count||1),0),parsed:P,end:flat.length?flat[flat.length-1].eta:opt.now}
 }
 function uniqNums(ps,withStreet){const by={};for(const p of ps){(by[p.k]=by[p.k]||[]).includes(p.num)||by[p.k].push(p.num)}
  return Object.entries(by).map(([k,ns])=>(withStreet||Object.keys(by).length>1?short(k)+' ':'')+ns.join('/')).join(' + ')}
 const SHORT={M1:'1 Maja',BW:'BW',JER:'Jerozolimskie',PL:'Plac 1905',GD:'Górna Droga',BZ:'Aleja Bzów',DW:'Dzieci Warszawy',OH:'Obrońców Helu',PF:'Przy Forcie',ARM:'II Armii',KUZ:'Kuźnicy Kołł.',KOR:'Kordian',WLO:'Włoczewskich',MEL:'Melcera',SKL:'Składkowskiego',DAB:'Dąbka',SOS:'Sosnkowskiego',SUL:'Suchy Las'};
 const short=k=>{if(SHORT[k])return SHORT[k];if(!ALIAS[k])return N[k].replace(/^(Generała|Pułkownika|Księdza|Aleje|Aleja|Plac) /,'');const s=N[k].split(' ');return s[s.length-1]};
 
-/* ---------- найкоротший об'їзд (несиметричний, з одностороннім рухом) ---------- */
-function tsp(fromXY,stops,toXY){
- const S=stops.filter(s=>s.xy);if(S.length<=1)return S;
- const pts=[fromXY,...S.map(s=>s.xy)];if(toXY)pts.push(toXY);
- const vs=pts.map((p,i)=>snap(p[0],p[1],i>0&&i<=S.length&&S[i-1].parcels[0]?N[S[i-1].parcels[0].k]:null));
- const n=vs.length,D=[];for(let i=0;i<n;i++){const {dist}=dijkstra(vs[i],vs);D.push(vs.map(v=>isFinite(dist[v])?dist[v]:1e6))}
- const last=toXY?n-1:-1;const ids=S.map((_,i)=>i+1);
- const cost=o=>{let c=D[0][o[0]];for(let i=1;i<o.length;i++)c+=D[o[i-1]][o[i]];if(last>0)c+=D[o[o.length-1]][last];return c};
- // кілька стартів найближчого сусіда + покращення (2-opt з повним перерахунком, or-opt)
- let best=null,bc=Infinity;
- const starts=[0,...ids.slice().sort((a,b)=>D[0][a]-D[0][b]).slice(0,4)];
- for(const st of starts){let o=[];const left=new Set(ids);let c=0;if(st){o.push(st);left.delete(st);c=st}
-  while(left.size){let b=-1,bd=Infinity;for(const j of left)if(D[c][j]<bd){bd=D[c][j];b=j}o.push(b);left.delete(b);c=b}
-  o=improve(o,cost);const cc=cost(o);if(cc<bc){bc=cc;best=o}}
- return best.map(i=>S[i-1]);
-}
-function improve(o,cost){let c=cost(o),better=true,guard=0;
- while(better&&guard++<60){better=false;
-  for(let i=0;i<o.length-1;i++)for(let j=i+1;j<o.length;j++){const t=o.slice(0,i).concat(o.slice(i,j+1).reverse(),o.slice(j+1));const tc=cost(t);if(tc<c-0.5){o=t;c=tc;better=true}}
-  for(let len=1;len<=3;len++)for(let i=0;i+len<=o.length;i++){const seg=o.slice(i,i+len),rest=o.slice(0,i).concat(o.slice(i+len));
-   for(let j=0;j<=rest.length;j++){if(j===i)continue;const t=rest.slice(0,j).concat(seg,rest.slice(j));const tc=cost(t);if(tc<c-0.5){o=t;c=tc;better=true;break}}}}
- return o}
 
-G.TrasaEngine={short,spec,pnum,N,ALIAS,PROGRAM,init,build,parseLine,house,norm,get graph(){return GR}};
+/* ---------- найкоротший об'їзд ----------
+ Враховує одностороннє, повороти, розвороти; «ковтати» вулицю цілком дешевше, ніж стрибати між вулицями.
+ 2-opt + перестановка шматків (і навпаки розвернутих) + кілька детермінованих «струсів», щоб не застрягти. */
+const HOP=7; // с: ціна переходу на іншу вулицю
+function tsp(from,stops,to){
+ const S=stops.filter(s=>s.xy);if(S.length<=1)return S;
+ const L=[locOf2(from),...S.map(locOf)];if(to)L.push(locOf2(to));const n=L.length,last=to?n-1:0,K=S.map(s=>s.parcels[0]?s.parcels[0].k:'');
+ const W=new Float32Array(n*n*4);for(let i=0;i<n;i++)for(let j=1;j<n;j++){if(i===j||(to&&i===last))continue;const m=legW(L[i],L[j],!i);const hop=i&&j<=S.length&&K[i-1]!==K[j-1]?HOP:0;for(let q=0;q<4;q++)W[(i*n+j)*4+q]=m[q]+hop}
+ const step=(c,a,b)=>{const o=(a*n+b)*4,x=Math.min(c[0]+W[o],c[1]+W[o+2]),y=Math.min(c[0]+W[o+1],c[1]+W[o+3]);c[0]=x;c[1]=y};
+ const C=[0,0];
+ const cost=o=>{C[0]=C[1]=0;let a=0;for(let i=0;i<o.length;i++){step(C,a,o[i]);a=o[i]}if(last)step(C,a,last);return Math.min(C[0],C[1])};
+ const mn=(a,b)=>{const o=(a*n+b)*4;return Math.min(W[o],W[o+1],W[o+2],W[o+3])};
+ const D=new Float32Array(n*n);for(let i=0;i<n;i++)for(let j=0;j<n;j++)D[i*n+j]=i===j||!j||(last&&i===last)?0:mn(i,j);
+ const d=(a,b)=>b<0?0:D[a*n+b];
+ // швидка нижня оцінка зміни (без напрямків) відсікає безнадійні ходи, точна ціна — для решти
+ function improve(o){let c=cost(o),go=true,guard=0;const N1=o.length;
+  while(go&&guard++<40){go=false;
+   for(let len=1;len<=Math.min(6,N1-1);len++)for(let i=0;i+len<=N1;i++){const a=i?o[i-1]:0,b=i+len<N1?o[i+len]:last||-1,s0=o[i],s1=o[i+len-1];const gain=d(a,s0)+d(s1,b)-d(a,b);if(gain<-30)continue;
+     const rest=o.slice(0,i).concat(o.slice(i+len)),seg=o.slice(i,i+len);let bt=null,bc=c-.3;
+     for(let j=0;j<=rest.length;j++){if(j===i&&len===1)continue;const p=j?rest[j-1]:0,q=j<rest.length?rest[j]:last||-1;const base=-d(p,q)-gain;
+      if(j!==i&&base+d(p,s0)+d(s1,q)<45){const t=rest.slice(0,j).concat(seg,rest.slice(j));const tc=cost(t);if(tc<bc){bc=tc;bt=t}}
+      if(len>1&&base+d(p,s1)+d(s0,q)<45){const t=rest.slice(0,j).concat(seg.slice().reverse(),rest.slice(j));const tc=cost(t);if(tc<bc){bc=tc;bt=t}}}
+     if(bt){o=bt;c=bc;go=true}}
+   for(let i=0;i<N1-1;i++)for(let j=i+1;j<N1;j++){const a=i?o[i-1]:0,b=j+1<N1?o[j+1]:last||-1;if(d(a,o[j])+d(o[i],b)-d(a,o[i])-d(o[j],b)>45)continue;
+     const t=o.slice(0,i).concat(o.slice(i,j+1).reverse(),o.slice(j+1));const tc=cost(t);if(tc<c-.3){o=t;c=tc;go=true}}}
+  return[o,c]}
+ const ids=S.map((_,i)=>i+1);let best=null,bc=Infinity;
+ for(const st of [0,...ids.slice().sort((a,b)=>d(0,a)-d(0,b)).slice(1,3)]){const o=[],left=new Set(ids);let c=0;if(st){o.push(st);left.delete(st);c=st}
+  while(left.size){let b=-1,bd=Infinity;for(const j of left)if(d(c,j)<bd){bd=d(c,j);b=j}o.push(b);left.delete(b);c=b}
+  const [r,rc]=improve(o);if(rc<bc){bc=rc;best=r}}
+ let seed=12345;const rnd=k=>(seed=(seed*16807)%2147483647)%k;const n0=ids.length;
+ if(n0>=6)for(let it=0,max=n0>70?14:36;it<max;it++){ // струс: поміняти місцями два сусідні шматки поблизу
+  const w=Math.min(n0,24),b0=rnd(n0-w+1),x=[0,0,0].map(()=>b0+rnd(w+1)).sort((a,b)=>a-b);if(x[0]===x[1]||x[1]===x[2])continue;
+  const t=best.slice(0,x[0]).concat(best.slice(x[1],x[2]),best.slice(x[0],x[1]),best.slice(x[2]));const [r,rc]=improve(t);if(rc<bc-.3){bc=rc;best=r}}
+ // якщо вже їду повз — роблю одразу, навіть коли це на кілька секунд довше
+ for(let pass=0;pass<2;pass++)for(let i=-1;i<best.length-2;i++){const a=i<0?0:best[i],b=best[i+1];for(let k=i+2;k<best.length;k++){const m=best[k];if(d(a,m)+d(m,b)-d(a,b)>2*HOP+2)continue;
+   const t=best.slice();t.splice(k,1);t.splice(i+1,0,m);const tc=cost(t);if(tc<=bc+12){best=t;bc=tc;break}}}
+ return best.map(i=>S[i-1])}
+const locOf2=s=>s.parcels?locOf(s):s.loc;
+
+G.TrasaEngine={short,spec,pnum,N,ALIAS,PROGRAM,init,build,parseLine,house,norm,snap,get graph(){return GR}};
 })(typeof window!=='undefined'?window:globalThis);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#0B0D10">
+<meta name="theme-color" content="#0F1012">
 <title>Kurier, kurde!</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -12,11 +12,10 @@ if(/tgWebApp/.test(location.hash+location.search)||window.TelegramWebviewProxy){
 </script>
 <style>
 /*
-VOICE: спокійний робочий інструмент: одна адреса, одна дія, решта — тихо
-IDEA: міні-мапа-радар з іграшки, але без галасу: як приладова панель у машині вночі
-PICTURE: кругла темна мапа з мітками, жовта лінія до наступної адреси; під нею — адреса великим і одна кнопка
-COLOUR and TYPE: графітовий фон, один акцент — поштовий жовтий; червоний лише для поточної мітки; Inter, табличні цифри
-LAYOUT: портрет — радар зверху, адреса і список знизу; альбом — радар ліворуч, список праворуч
+VOICE: робочий інструмент на тримачі в машині: глянув — і зрозумів
+IDEA: половина екрана — мапа з підсвіченими будинками, половина — вулиця зараз і що далі
+COLOUR and TYPE: графіт, один жовтий акцент; червоний лише для терміну й поточної мітки; Inter, великі цифри
+LAYOUT: портрет — мапа зверху на всю ширину, знизу вулиця і список; альбом — мапа ліворуч
 */
 :root{color-scheme:dark;--bg:#0F1012;--s1:#17181B;--s2:#1F2125;--line:#26282D;--ink:#F2F2F0;--ink2:#9A9DA3;--mute:#5F6268;--red:#E2001A;--yel:#FFD100;--grn:#46C06A}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -29,45 +28,46 @@ input,textarea{font:inherit;color:var(--ink);user-select:text;-webkit-user-selec
 #screen{flex:1;min-height:0;position:relative}
 .view{position:absolute;inset:0;display:none;flex-direction:column;min-height:0}.view.on{display:flex}
 /* траса */
-#radarbox{position:relative;flex:none;height:min(44vh,100vw);touch-action:none}
+.top{flex:none;display:flex;align-items:center;gap:14px;height:44px;padding:0 16px;font-size:19px;font-weight:700;letter-spacing:-.02em}
+.top small{font-size:14px;font-weight:600;color:var(--ink2);letter-spacing:0}
+.blocks{flex:1;display:flex;gap:3px}.blocks i{flex:1;height:5px;border-radius:3px;background:var(--s2)}.blocks i.d{background:var(--ink2)}.blocks i.c{background:var(--yel)}
+#duo{flex:1;min-height:0;display:flex;flex-direction:column}
+#radarbox{position:relative;flex:0 0 45%;touch-action:none;background:#14161A;overflow:hidden}
 #radar{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.hudtop{position:absolute;left:14px;right:14px;top:10px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:2;font-weight:600;font-size:13px;color:var(--ink2)}
-.hudtop b{display:block;font-size:22px;font-weight:700;color:var(--ink);letter-spacing:-.02em;line-height:1.1}
-.hudtop .r{text-align:right}.hudtop .r b span{color:var(--mute);font-weight:600}
-.rbtn{position:absolute;z-index:3;width:40px;height:40px;border-radius:50%;background:var(--s1);display:grid;place-items:center;color:var(--ink2)}
-.rbtn svg{width:18px;height:18px}.rbtn.on{color:var(--yel)}
-#bMe{right:12px;bottom:8px}#bFull{left:12px;bottom:8px}#bCtr{right:60px;bottom:8px;display:none}
-.blocks{display:flex;gap:3px;padding:6px 16px 0}.blocks i{flex:1;height:3px;border-radius:2px;background:var(--s2)}.blocks i.d{background:var(--ink2)}.blocks i.c{background:var(--yel)}
-#mission{flex:1;min-height:0;overflow:auto;padding:4px 16px calc(env(safe-area-inset-bottom) + 12px)}
-.meta{font-size:13px;color:var(--ink2);margin-top:10px;display:flex;gap:8px;align-items:center}
-.meta .u{color:var(--red);font-weight:700}
-.ttl{font-size:28px;font-weight:700;letter-spacing:-.025em;line-height:1.12;margin:2px 0 0;word-break:break-word}
-.pick{display:flex;gap:8px;align-items:center;color:var(--yel);font-size:14px;font-weight:600;margin-top:6px}
-.pick:before{content:"";width:8px;height:8px;border-radius:2px;background:var(--yel);flex:none}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
-.chip{height:38px;padding:0 13px;border-radius:19px;background:var(--s1);font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:6px}
-.chip small{font-size:12px;color:var(--ink2);font-weight:500}
+.rbtn{position:absolute;z-index:3;width:48px;height:48px;border-radius:14px;background:rgba(15,16,18,.86);display:grid;place-items:center;color:var(--ink)}
+.rbtn svg{width:24px;height:24px}.rbtn.on{color:var(--yel)}
+#bMe{right:10px;bottom:10px}#bFull{right:10px;top:10px}#bCtr{right:66px;bottom:10px;display:none}
+#dside{flex:1;display:flex;flex-direction:column;min-height:0}
+#now{flex:none;padding:12px 16px 12px;border-bottom:1px solid var(--line)}
+#mission{flex:1;min-height:0;overflow:auto;padding:0 16px 12px}
+.due{flex:none;font-size:14px;font-weight:700;color:var(--yel);white-space:nowrap}.due.late{color:#FF5A66}
+.hd{display:flex;align-items:center;gap:10px}
+.ttl{flex:1;font-size:29px;font-weight:700;letter-spacing:-.03em;line-height:1.1;overflow-wrap:anywhere}
+.pick{font-size:15px;color:var(--ink2);margin-top:4px}
+.ico{width:40px;height:40px;border-radius:11px;flex:none;display:block}
+.chips{display:flex;gap:8px;margin:10px -16px 0;padding:0 16px;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{height:44px;min-width:52px;padding:0 14px;border-radius:12px;background:var(--s2);font-weight:700;font-size:19px;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;white-space:nowrap}
+.chip small{font-size:14px;color:var(--yel);font-weight:700}
 .chip.done{background:transparent;box-shadow:inset 0 0 0 1.5px #2E5E3C;color:var(--grn)}
 .chip.awizo{background:transparent;box-shadow:inset 0 0 0 1.5px #6B5A14;color:var(--yel)}
-.chip.loose{box-shadow:inset 0 0 0 1px var(--mute)}
-.mainbtn{width:100%;height:54px;border-radius:16px;background:var(--yel);color:#141100;font-weight:700;font-size:17px}
-.sub{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
-.sbtn{height:46px;border-radius:14px;background:var(--s1);font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--ink)}
-.sbtn svg{width:17px;height:17px}
+.acts{display:flex;gap:8px;margin-top:12px}
+.mainbtn{width:100%;height:56px;border-radius:15px;background:var(--yel);color:#141100;font-weight:700;font-size:19px}
+.acts .mainbtn{flex:1;width:auto;white-space:nowrap;font-size:18px}
+.ib{width:50px;height:56px;border-radius:15px;background:var(--s1);display:grid;place-items:center;flex:none}.ib svg{width:27px;height:27px}
+.sbtn{height:46px;border-radius:14px;background:var(--s1);font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--ink)}
+.sbtn svg{width:20px;height:20px}.sbtn:disabled{opacity:.4}
 .sect{font-size:13px;font-weight:600;color:var(--mute);margin:22px 0 2px;display:flex;justify-content:space-between}
-.row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 0;border-bottom:1px solid var(--line)}
-.row .n{width:26px;font-weight:600;font-size:13px;color:var(--ink2);flex:none;text-align:center}
-.row .x{flex:1;min-width:0}.row .x b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .x small{display:block;color:var(--ink2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .x small.pk{color:var(--yel)}
-.row .m{font-size:12px;color:var(--mute);text-align:right;flex:none}
-.row .m b{display:block;color:var(--ink);font-size:15px;font-weight:600}
-.row.done{opacity:.4}.row.urg .n{color:var(--red)}
+.lh{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;justify-content:space-between;height:48px;font-size:15px;font-weight:600;color:var(--ink2)}
+.lh button{display:flex;align-items:center;gap:7px;color:var(--ink);font-weight:600;height:48px;padding-left:12px}.lh svg{width:21px;height:21px;color:var(--yel)}
+.row{display:flex;gap:14px;align-items:center;width:100%;min-height:58px;text-align:left;padding:7px 0;border-bottom:1px solid var(--line)}
+.row .n{width:40px;height:40px;border-radius:11px;background:var(--s1);display:grid;place-items:center;font-weight:700;font-size:16px;color:var(--ink);flex:none}
+.row .x{flex:1;font-size:19px;font-weight:600;letter-spacing:-.015em;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row .m{flex:none;font-size:16px;font-weight:700;color:var(--ink2)}
+.row.done{opacity:.45}
 .more{width:100%;padding:14px;color:var(--ink2);font-weight:600;font-size:14px}
 .empty{padding:36px 8px;text-align:center;color:var(--ink2)}.empty b{display:block;font-size:22px;color:var(--ink);margin-bottom:6px;letter-spacing:-.02em}
-body.full #mission,body.full .blocks{display:none}body.full #radarbox{flex:1;height:auto}
-@media (orientation:landscape) and (min-width:560px){#drive{flex-direction:row}#radarbox{height:auto;width:50%}#dside{flex:1;display:flex;flex-direction:column;min-height:0}body.full #radarbox{width:100%}body.full #dside{display:none}}
-#dside{flex:1;display:flex;flex-direction:column;min-height:0}
+body.full #dside,body.full nav{display:none}body.full #radarbox{flex:1}
+@media (orientation:landscape) and (min-width:560px){#duo{flex-direction:row}#radarbox{flex:0 0 52%}.top{height:38px}}
 /* сторінки */
 .page{flex:1;overflow:auto;padding:12px 16px calc(env(safe-area-inset-bottom) + 90px)}
 .h1{font-size:28px;font-weight:700;letter-spacing:-.025em;margin:4px 0 12px}
@@ -76,7 +76,7 @@ textarea,.inp{width:100%;background:var(--s1);border:1px solid transparent;borde
 textarea:focus,.inp:focus{border-color:var(--mute)}
 .inrow{display:flex;gap:8px;margin-top:8px}.inrow .inp{flex:1}
 .prow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--line)}
-.prow .x{flex:1;min-width:0}.prow .x b{display:block;font-size:15px;font-weight:600}.prow .x small{display:block;font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .x{flex:1;min-width:0}.prow .x b{display:block;font-size:17px;font-weight:600}.prow .x small{display:block;font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prow .ck{width:22px;height:22px;border-radius:7px;box-shadow:inset 0 0 0 1.5px var(--mute);flex:none;display:grid;place-items:center;font-size:14px;font-weight:800;color:#141100}
 .prow.sel .ck{background:var(--yel);box-shadow:none}
 .tag{font-size:12px;font-weight:600;flex:none;color:var(--ink2)}
@@ -90,17 +90,23 @@ textarea:focus,.inp:focus{border-color:var(--mute)}
 .chk{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);font-size:15px}
 .chk input{width:20px;height:20px;accent-color:var(--yel);flex:none}
 .seg{display:flex;background:var(--s1);border-radius:12px;padding:3px;gap:3px;margin:10px 0 4px}
-.seg button{flex:1;height:36px;border-radius:9px;font-weight:600;font-size:13px;color:var(--ink2)}.seg button.on{background:var(--s2);color:var(--ink)}
+.seg>*{flex:1;height:42px;border-radius:9px;font-weight:600;font-size:14px;color:var(--ink2);display:grid;place-items:center;position:relative;padding:0 4px;text-align:center}.seg>.on{background:var(--s2);color:var(--ink)}
+.sheet .seg{background:var(--bg)}.dueseg>*{height:50px;font-size:15px}.dueseg>.on{background:var(--yel);color:#141100}
+.dueseg input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.trash{width:48px;height:48px;display:grid;place-items:center;flex:none;color:var(--ink2);border-radius:12px}.trash svg{width:23px;height:23px}
+.trash.on{background:#3A1418;color:#FF8A94}.trash.ok.on{background:#173322;color:var(--grn)}
+.prow.off .x b{text-decoration:line-through;color:var(--mute)}
+.vars{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.vars button{background:var(--bg);border-radius:14px;padding:12px 14px;text-align:left;box-shadow:inset 0 0 0 1.5px transparent}.vars button.on{box-shadow:inset 0 0 0 2px var(--yel)}
+.vars b{display:block;font-size:16px}.vars small{font-size:14px;color:var(--ink2)}
 .bar2{display:flex;gap:8px;align-items:center;margin-top:12px}
 .lnk{color:var(--yel);font-weight:600;font-size:14px;padding:8px 0}
 .selbar{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 62px);z-index:20;padding:10px 12px;display:none;gap:8px;background:linear-gradient(transparent,var(--bg) 30%)}
 .selbar.on{display:flex}.selbar .sbtn{flex:1;height:50px}.selbar .sbtn.danger{background:#3A1418;color:#FF8A94}
 /* нижнє меню */
 nav{flex:none;display:flex;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mute);font-size:11px;font-weight:600;position:relative}
-nav button svg{width:22px;height:22px}nav button.on{color:var(--ink)}
+nav button{flex:1;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mute);font-size:11px;font-weight:600;position:relative}
+nav button svg{width:25px;height:25px}nav button.on{color:var(--ink)}
 nav button .bd{position:absolute;top:8px;left:calc(50% + 6px);background:var(--yel);color:#141100;border-radius:8px;font-size:10px;font-weight:700;padding:0 5px;line-height:16px}
-body.full nav{display:none}
 /* шторка, тост */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;display:none}.scrim.on{display:block}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--s1);border-radius:20px 20px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 16px);transform:translateY(105%);transition:transform .22s ease;max-height:86vh;overflow:auto}
@@ -109,11 +115,11 @@ body.full nav{display:none}
 .sheet h3{margin:0 0 2px;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .sheet .desc{font-size:13px;color:var(--ink2)}
 .sheet .list{margin-top:10px}
-.sheet .act{display:flex;align-items:center;gap:12px;width:100%;padding:14px 2px;border-bottom:1px solid var(--line);font-size:16px;font-weight:500;text-align:left}
-.sheet .act svg{width:20px;height:20px;color:var(--ink2)}.sheet .act.danger{color:#FF8A94}
+.sheet .act{display:flex;align-items:center;gap:12px;width:100%;padding:15px 2px;border-bottom:1px solid var(--line);font-size:17px;font-weight:500;text-align:left}
+.sheet .act svg{width:24px;height:24px;color:var(--ink2)}.sheet .act.danger{color:#FF8A94}
 .cnt{display:flex;align-items:center;gap:10px;margin:12px 0}.cnt button{width:42px;height:42px;border-radius:12px;background:var(--s2);font-size:20px;font-weight:600}.cnt b{font-size:18px;min-width:28px;text-align:center}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 70px);transform:translate(-50%,20px);opacity:0;visibility:hidden;transition:.2s;z-index:40;background:#2A2C31;border-radius:14px;padding:11px 14px;display:flex;gap:14px;align-items:center;max-width:92vw;font-weight:500;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
-.toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}.toast button{color:var(--yel);font-weight:700;font-size:14px}
+.toast{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 4px);transform:translateY(-70px);visibility:hidden;transition:.18s;z-index:40;background:#2E3138;border-radius:13px;padding:0 14px;min-height:44px;display:flex;gap:12px;align-items:center;font-weight:600;font-size:15px;line-height:1.2}
+.toast span:not(.dot){flex:1}.toast.on{transform:none;visibility:visible}.toast button{color:var(--yel);font-weight:700;font-size:15px;height:44px;flex:none}
 .toast .dot{width:8px;height:8px;border-radius:50%;background:var(--yel);flex:none}
 .loading{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--ink2)}
 </style>
@@ -122,13 +128,13 @@ body.full nav{display:none}
 <div id="app">
  <div id="screen">
   <section class="view on" id="drive">
-   <div id="radarbox"><canvas id="radar"></canvas>
-    <div class="hudtop"><div class="l"><b id="hClock">--:--</b><span id="hEta"></span></div><div class="r"><b id="hMoney">0</b><span id="hBlk"></span></div></div>
+   <div class="top"><span id="hMoney"></span><div class="blocks" id="blocks"></div><span id="hClock"></span></div>
+   <div id="duo"><div id="radarbox"><canvas id="radar"></canvas>
     <button class="rbtn" id="bFull" aria-label="Мапа на весь екран"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <button class="rbtn" id="bCtr" aria-label="Повернути до місії"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
     <button class="rbtn" id="bMe" aria-label="Моя позиція"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l7 19-7-4-7 4z"/></svg></button>
    </div>
-   <div id="dside"><div class="blocks" id="blocks"></div><div id="mission"></div></div>
+   <div id="dside"><div id="now"></div><div id="mission"></div></div></div>
   </section>
   <section class="view" id="parcels"><div class="page" id="pPage"></div></section>
   <section class="view" id="stats"><div class="page" id="sPage"></div></section>
@@ -146,7 +152,7 @@ body.full nav{display:none}
 <div class="toast" id="toast"></div>
 <div class="selbar" id="selbar"></div>
 
-<script src="engine.js"></script>
+<script src="engine.js?v=5"></script>
 <script>
 {
 const E=window.TrasaEngine;
@@ -175,28 +181,47 @@ function pullAll(){if(!canCloud())return;const cs=TG().CloudStorage;
    const [n,u]=m.split('|').map(Number);
    if(u>loc.u){const keys=[...Array(n)].map((_,i)=>k+'_'+i);
     cs.getItems(keys,(e2,v2)=>{if(e2||!v2)return;try{const d=JSON.parse(keys.map(x=>v2[x]||'').join(''));localStorage.setItem('kk.'+k,JSON.stringify({u,d}));
-     if(k==='d2')S.day=d;if(k==='c2')S.cfg=Object.assign(defCfg(),d);if(k==='h2')S.hist=d;if(k==='n2')S.notes=d;ROUTE=null;render()}catch(e){}})}
+     if(k==='d2')S.day=fixDay(d);if(k==='c2')S.cfg=Object.assign(defCfg(),d);if(k==='h2')S.hist=d;if(k==='n2')S.notes=d;ROUTE=null;render()}catch(e){}})}
    else if(loc.u>u)cloudWrite(k,loc)})})}
-const newDay=()=>({date:todayStr(),parcels:[],visited:{},defer:[],started:0});
+const newDay=()=>({date:todayStr(),parcels:[],visited:{},arch:[],skip:[],started:0});
+/* день зі старої версії → нові поля */
+function fixDay(d){d.arch=d.arch||[];d.skip=d.skip||[];d.visited=d.visited||{};d.parcels.forEach(p=>{if(p.urgent&&!p.due)p.due=720;delete p.urgent});delete d.defer;return d}
 const defCfg=()=>({pickups:{},post:false,walkMin:5,nav:'google'});
 const S={day:Store.get('d2').d||newDay(),cfg:Object.assign(defCfg(),Store.get('c2').d||{}),hist:Store.get('h2').d||[],notes:Store.get('n2').d||[]};
+S.day=fixDay(S.day);
 const save=k=>{const map={day:'d2',cfg:'c2',hist:'h2',notes:'n2'};Store.set(map[k],S[k])};
 
 /* ========== МАПА І МАРШРУТ ========== */
 let MAPD=null,ROUTE=null,ROUTEsig='',P=null,MP=null;
-function routeSig(){const a=S.day.parcels.filter(p=>p.st!=='gone'&&p.k).map(p=>[p.id,p.k,p.num,p.urgent?1:0,p.count||1]);return JSON.stringify([a,S.cfg.pickups,S.cfg.post,S.cfg.walkMin])}
+const minNow=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const archIds=()=>{const s=new Set();for(const a of S.day.arch)for(const id of a.pids)s.add(id);return s};
+/* що лишилось везти (пройдене до останньої перебудови лежить в arch і маршрут уже не чіпає) */
+function activeP(){const a=archIds();return S.day.parcels.filter(p=>p.st!=='gone'&&p.k&&(p.st==='todo'||!a.has(p.id)))}
+const toE=p=>({k:p.k,num:p.num,raw:p.raw,due:p.due||0,count:p.count||1,later:!!p.later,pid:p.id});
+function buildWith(list,o){const d=S.day;try{return E.build(list.map(toE),Object.assign({pickups:S.cfg.pickups,post:S.cfg.post,walkMin:S.cfg.walkMin,all:S.day.parcels.filter(p=>p.st!=='gone'&&p.k).map(toE),
+  start:d.start||null,now:d.baseMin||480,perParcel:d.pp||1.8,free:!!d.free,lastId:d.posId||null,doneIds:d.arch.map(a=>a.id),donePicks:d.arch.map(a=>a.pick).filter(Boolean).concat(d.skip)},o||{}))}
+ catch(e){console.error(e);return{stops:[],unknown:[],nParcels:0,driveM:0,driveSec:0}}}
+function routeSig(){const d=S.day,a=activeP().map(p=>[p.id,p.k,p.num,p.due||0,p.count||1,p.later?1:0]);return JSON.stringify([a,S.cfg.pickups,S.cfg.post,S.cfg.walkMin,d.arch.length,d.skip,d.start||0,d.baseMin||0,!!d.free])}
 function getRoute(){if(!MAPD)return null;const sig=routeSig();if(ROUTE&&sig===ROUTEsig)return ROUTE;
- const list=S.day.parcels.filter(p=>p.st!=='gone'&&p.k).map(p=>({k:p.k,num:p.num,raw:p.raw,urgent:!!p.urgent,count:p.count||1,pid:p.id}));
- try{ROUTE=E.build(list,{pickups:S.cfg.pickups,post:S.cfg.post,walkMin:S.cfg.walkMin})}catch(e){console.error(e);ROUTE={stops:[],unknown:[],nParcels:0}}
- ROUTEsig=sig;ROUTE.stops.forEach(s=>s.pids=s.parcels.map(p=>p.pid));ROUTE.outIds=new Set(ROUTE.unknown.filter(p=>p.out).map(p=>p.pid));ROUTE.unkIds=new Set(ROUTE.unknown.filter(p=>!p.out).map(p=>p.pid));
+ ROUTE=buildWith(activeP());ROUTEsig=sig;ROUTE.stops.forEach(s=>s.pids=s.parcels.map(p=>p.pid));ROUTE.outIds=new Set(ROUTE.unknown.filter(p=>p.out).map(p=>p.pid));ROUTE.unkIds=new Set(ROUTE.unknown.filter(p=>!p.out).map(p=>p.pid));
  return ROUTE}
+/* де я зараз: свіжий GPS, інакше остання зроблена зупинка */
+const curStart=()=>ME&&now()-ME.t<3e5&&Math.hypot(...ME.xy)<6000?ME.xy.map(Math.round):(S.day.pos||null);
+/* зафіксувати пройдене і рахувати решту від поточного місця й часу */
+function rebase(){const d=S.day;const keep=id=>{const p=byId(id);return p&&(p.st==='done'||p.st==='awizo')};
+ d.arch.forEach(a=>{a.had=a.had||a.pids.length;a.pids=a.pids.filter(keep)});d.arch=d.arch.filter(a=>a.pids.length||(a.pick&&!a.had));
+ const fin=[];for(const x of P?P.order:[]){if(x.arch||x.s.via)continue;const ids=x.s.pids.filter(keep),all=!x.s.pids.some(id=>{const p=byId(id);return p&&p.st==='todo'});const vis=d.visited[x.s.id];
+  if(ids.length)fin.push({id:x.s.id,pids:ids,pick:all&&vis?x.s.pick:null,xy:x.s.xy,t:Math.max(...ids.map(i=>byId(i).t||0))});else if(vis&&all&&x.s.pick)fin.push({id:x.s.id,pids:[],pick:x.s.pick,xy:x.s.xy,t:vis});else continue;
+  if(x.s.leg)d.km=(d.km||0)+x.s.leg.m;delete d.visited[x.s.id]}
+ fin.sort((a,b)=>a.t-b.t);d.arch=d.arch.concat(fin);
+ const m=minNow();d.start=d.arch.length?curStart():null;d.baseMin=d.arch.length||(m>=300&&m<1080)?m:480;
+ if(P&&P.rate)d.pp=Math.round(Math.max(.8,Math.min(6,50/P.rate))*10)/10}
 const byId=id=>S.day.parcels.find(p=>p.id===id);
 /* план дня: порядок зупинок з урахуванням «пізніше», статуси, лічильники */
 function plan(){const R=getRoute();if(!R)return null;
- const def=new Set(S.day.defer||[]);
- const st=R.stops.map((s,i)=>{const ps=s.pids.map(byId).filter(Boolean);const todo=ps.filter(p=>p.st==='todo');
-  const done=s.via||(!todo.length&&(ps.length>0||!!S.day.visited[s.id]));return{s,i,ps,todo,done,def:def.has(s.id)}});
- const order=st.filter(x=>!x.def).concat((S.day.defer||[]).map(id=>st.find(x=>x.s.id===id)).filter(x=>x&&x.def));
+ const old=S.day.arch.map(a=>({s:{id:a.id,t:a.pick||'',pick:a.pick,xy:a.xy,leg:null,parcels:[],pids:a.pids},arch:a,ps:a.pids.map(byId).filter(p=>p&&p.st!=='gone'&&p.st!=='todo'),todo:[],done:true})).filter(x=>x.ps.length||x.s.pick);
+ const order=old.concat(R.stops.map(s=>{const ps=s.pids.map(byId).filter(p=>p&&p.st!=='gone');const todo=ps.filter(p=>p.st==='todo');
+  return{s,ps,todo,done:!!s.via||(!todo.length&&(ps.length>0||!!S.day.visited[s.id]))}}));
  const real=order.filter(x=>!x.s.via);real.forEach((x,i)=>x.no=i+1);
  const cur=order.find(x=>!x.done)||null;
  const all=S.day.parcels.filter(p=>p.st!=='gone');const total=all.reduce((a,p)=>a+(p.count||1),0);
@@ -206,7 +231,7 @@ function plan(){const R=getRoute();if(!R)return null;
  const nBlocks=Math.max(1,Math.ceil(total/10)),curBlock=Math.min(nBlocks,Math.floor(processed/10)+1);
  const el=start?now()-start:0;const rate=processed>=3&&el>=6e5?processed/(el/36e5):0;const eta=rate&&processed<total?now()+(total-processed)/rate*36e5:0;
  const noaddr=S.day.parcels.filter(p=>p.st!=='gone'&&(!p.k||R.unkIds.has(p.id)));const out=S.day.parcels.filter(p=>p.st!=='gone'&&R.outIds.has(p.id));
- P={R,st,order,real,cur,total,processed,delivered,awizo,start,blockDur,nBlocks,curBlock,rate,eta,noaddr,out,left:total-processed};return P}
+ P={R,order,real,cur,total,processed,delivered,awizo,start,blockDur,nBlocks,curBlock,rate,eta,noaddr,out,left:total-processed};marks();return P}
 const toLL=xy=>MAPD?[MAPD.o[0]-xy[1]/MAPD.o[3],MAPD.o[1]+xy[0]/MAPD.o[2]]:null;
 const fromLL=(lat,lon)=>[(lon-MAPD.o[1])*MAPD.o[2],-(lat-MAPD.o[0])*MAPD.o[3]];
 
@@ -219,51 +244,76 @@ function prepMap(d){const roads=d.roads.map(r=>({c:r[0],name:r[1],pts:decode(r,3
  const labels=[];for(const r of roads){if(!r.name||r.c>3)continue;let best=null;for(let i=0;i<r.pts.length-2;i+=2){const dx=r.pts[i+2]-r.pts[i],dy=r.pts[i+3]-r.pts[i+1],l=Math.hypot(dx,dy);if(!best||l>best.l)best={l,x:(r.pts[i]+r.pts[i+2])/2,y:(r.pts[i+1]+r.pts[i+3])/2,a:Math.atan2(dy,dx)}}
   if(best&&best.l>25){if(best.a>Math.PI/2)best.a-=Math.PI;if(best.a<-Math.PI/2)best.a+=Math.PI;labels.push({...best,name:r.name.replace(/^(Generała|Pułkownika|Księdza|Aleje|Aleja) /,'')})}}
  labels.sort((a,b)=>b.l-a.l);
- MP={bld:toPath(d.bld.map(b=>decode(b,0)),true),green:toPath(d.green.map(g=>decode(g,0)),true),rail:toPath(d.rail.map(r=>decode(r,0)),false),r:byC.map(l=>toPath(l,false)),labels,addr:d.addr.map(a=>({x:a[0],y:a[1],hn:a[2]}))}}
+ MP={bld:toPath(d.bld.map(b=>decode(b,0)),true),green:toPath(d.green.map(g=>decode(g,0)),true),rail:toPath(d.rail.map(r=>decode(r,0)),false),r:byC.map(l=>toPath(l,false)),labels,addr:d.addr.map(a=>({x:a[0],y:a[1],hn:a[2]})),
+  polys:d.bld.map(b=>{const q=decode(b,0);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<q.length;i+=2){x0=Math.min(x0,q[i]);x1=Math.max(x1,q[i]);y0=Math.min(y0,q[i+1]);y1=Math.max(y1,q[i+1])}return{q,x0,y0,x1,y1}})}}
+/* адреса → контур будинку (точка всередині або за кілька метрів від стіни) */
+const bCache=new Map();
+function bldAt(x,y){const key=x+','+y;if(bCache.has(key))return bCache.get(key);let best=-1,bd=12;
+ MP.polys.forEach((b,i)=>{if(x<b.x0-12||x>b.x1+12||y<b.y0-12||y>b.y1+12)return;const q=b.q,n=q.length;let ins=false,d=1e9;
+  for(let k=0,j=n-2;k<n;j=k,k+=2){const ax=q[k],ay=q[k+1],bx=q[j],by=q[j+1];if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)ins=!ins;
+   const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));d=Math.min(d,Math.hypot(ax+t*dx-x,ay+t*dy-y))}
+  if(ins)d=-1;if(d<bd){bd=d;best=i}});
+ bCache.set(key,best);return best}
+/* усі будинки, куди ще везу: рівень 2 — зараз, 1 — наступні три, 0 — решта */
+let MARKS=[];
+function marks(){MARKS=[];if(!MP)return;const m=new Map();let k=-1;for(const x of P.order){if(x.done||x.s.via)continue;k++;const lv=x===P.cur?2:k<=3?1:0;
+  for(const q of x.s.parcels){const p=byId(q.pid);if(!p||p.st!=='todo'||!q.xy)continue;const b=q.approx?-1:bldAt(q.xy[0],q.xy[1]);const key=b>=0?'b'+b:q.xy.join();let g=m.get(key);
+   if(!g){const B=b>=0?MP.polys[b]:null;g={b,n:0,lv,xy:B?[(B.x0+B.x1)/2,(B.y0+B.y1)/2]:q.xy,tr:B?[B.x1,B.y0]:q.xy,path:B?toPath([B.q],true):null,hn:[]};m.set(key,g)}
+   g.n+=p.count||1;g.lv=Math.max(g.lv,lv);if(!g.hn.includes(p.num))g.hn.push(p.num)}}
+ MARKS=[...m.values()].sort((a,b)=>a.lv-b.lv)}
+const ICON={zabka:new Image(),poczta:new Image()};ICON.zabka.src='icons/zabka.svg';ICON.poczta.src='icons/poczta.png';ICON.zabka.onload=ICON.poczta.onload=()=>draw();
+const pickIco=t=>/Żabka/.test(t)?'zabka':'poczta';
+const icoHtml=t=>`<img class="ico" alt="" src="icons/${pickIco(t)==='zabka'?'zabka.svg':'poczta.png'}">`;
 function resize(){const r=cv.getBoundingClientRect();DPR=Math.min(2.5,devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.max(1,W*DPR);cv.height=Math.max(1,H*DPR);autoFit(true);draw()}
 addEventListener('resize',()=>setTimeout(resize,60));
 const sx=x=>(x-V.cx)*V.s+W/2,sy=y=>(y-V.cy)*V.s+H/2,mx=X=>(X-W/2)/V.s+V.cx,my=Y=>(Y-H/2)/V.s+V.cy;
 const full=()=>document.body.classList.contains('full');
-const R0=()=>full()?Math.hypot(W,H):Math.min(W,H)/2-6;
-function autoFit(force){if(!P||!P.cur||(V.manual&&!force))return;const pts=[];const i0=P.order.indexOf(P.cur);
- for(const x of P.order.slice(i0,i0+4))if(x.s.xy&&!x.s.via)pts.push(x.s.xy);if(ME&&now()-ME.t<120000)pts.push(ME.xy);
- if(!pts.length)return;const c=pts[0];let r=120;for(const p of pts)r=Math.max(r,Math.hypot(p[0]-c[0],p[1]-c[1]));
- const rad=full()?Math.min(W,H)/2-30:R0()-24;V.cx=c[0];V.cy=c[1];V.s=Math.max(.25,Math.min(5,rad/Math.min(r*1.1,1600)));if(!pts.slice(1).length)V.s=Math.min(3,Math.max(V.s,1.6))}
+/* у кадрі завжди: я, поточна зупинка з усіма її будинками і наступна, якщо вона близько */
+function autoFit(force){if(!P||!P.cur||(V.manual&&!force)||!W)return;const c=P.cur.s.xy?P.cur:P.order.find(x=>!x.done&&x.s.xy);if(!c)return;const o=c.s.xy,pts=[o];if(c.s.park)pts.push(c.s.park);
+ for(const q of c.s.parcels)if(q.xy&&Math.hypot(q.xy[0]-o[0],q.xy[1]-o[1])<400)pts.push(q.xy);
+ const me=ME&&now()-ME.t<120000?ME.xy:null;const far=me?Math.hypot(me[0]-o[0],me[1]-o[1]):0;if(me&&far<2500)pts.push(me);
+ const nx=P.order.slice(P.order.indexOf(c)+1).find(x=>!x.done&&!x.s.via&&x.s.xy);if(nx&&Math.hypot(nx.s.xy[0]-o[0],nx.s.xy[1]-o[1])<260)pts.push(nx.s.xy);
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ V.cx=(x0+x1)/2;V.cy=(y0+y1)/2;V.s=Math.max(.2,Math.min(2.6,(W-110)/Math.max(x1-x0,30),(H-90)/Math.max(y1-y0,30)))}
 let raf=0;const draw=()=>{if(!raf)raf=requestAnimationFrame(paint)};
 let pulse=0;
-function paint(){raf=0;if(!MP||!W)return;const s=V.s,rad=R0(),cx0=W/2,cy0=H/2,isFull=full();
- ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
- ctx.save();if(!isFull){ctx.beginPath();ctx.arc(cx0,cy0,rad,0,7);ctx.clip()}
- ctx.fillStyle='#16181B';ctx.fillRect(0,0,W,H);
- ctx.setTransform(DPR*s,0,0,DPR*s,DPR*(W/2-V.cx*s),DPR*(H/2-V.cy*s));const px=v=>v/s;ctx.lineCap='round';ctx.lineJoin='round';
- ctx.fillStyle='#18211B';ctx.fill(MP.green);ctx.fillStyle='#1F2226';ctx.fill(MP.bld);
- ctx.strokeStyle='#2C2F34';ctx.lineWidth=px(1.2);ctx.setLineDash([px(5),px(4)]);ctx.stroke(MP.rail);ctx.setLineDash([]);
- const RW=[13,10,7,4.5,0,3];const RC=['#4B4941','#3E4147','#34373C','#2B2E33',0,'#272A2E'];
- for(const c of [5,3,2,1,0]){ctx.strokeStyle=RC[c];ctx.lineWidth=Math.max(px(1.3),RW[c]);ctx.stroke(MP.r[c])}
- ctx.setTransform(DPR,0,0,DPR,0,0);
- if(s>1.3){ctx.font=`500 ${s>2.4?11:10}px Inter,system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#5A5E65';
-  for(const a of MP.addr){const X=sx(a.x),Y=sy(a.y);if(X<-20||Y<-20||X>W+20||Y>H+20)continue;ctx.fillText(a.hn,X,Y)}}
- ctx.font='600 11px Inter,system-ui';ctx.textAlign='center';ctx.textBaseline='middle';const used=[];
- for(const l of MP.labels){const X=sx(l.x),Y=sy(l.y);if(X<0||Y<0||X>W||Y>H)continue;const w=ctx.measureText(l.name).width;if(w>l.l*V.s*1.3&&V.s<3)continue;
-  if(used.some(u=>Math.abs(u[0]-X)<w/2+30&&Math.abs(u[1]-Y)<22))continue;used.push([X,Y]);
-  ctx.save();ctx.translate(X,Y);ctx.rotate(l.a);ctx.lineWidth=3;ctx.strokeStyle='#16181B';ctx.strokeText(l.name,0,0);ctx.fillStyle='#8C9097';ctx.fillText(l.name,0,0);ctx.restore()}
- if(P){const i0=P.cur?P.order.indexOf(P.cur):P.order.length;
-  P.order.forEach((x,i)=>{const L=x.s.leg;if(!L||L.pts.length<2||x.def||i<i0||i>i0+3)return;const p=L.pts;
-   ctx.beginPath();ctx.moveTo(sx(p[0][0]),sy(p[0][1]));for(let k=1;k<p.length;k++)ctx.lineTo(sx(p[k][0]),sy(p[k][1]));
-   ctx.strokeStyle=i===i0?'#FFD100':'rgba(255,209,0,.35)';ctx.lineWidth=i===i0?4:2.5;ctx.stroke()});
-  const blips=P.order.filter(x=>x.s.xy&&!x.s.via);
-  for(const x of blips)if(x.done){ctx.beginPath();ctx.arc(sx(x.s.xy[0]),sy(x.s.xy[1]),2.5,0,7);ctx.fillStyle='#3C4046';ctx.fill()}
-  for(const x of blips.slice().reverse()){if(x.done)continue;const i=P.order.indexOf(x);const X=sx(x.s.xy[0]),Y=sy(x.s.xy[1]);if(X<-30||Y<-30||X>W+30||Y>H+30)continue;
-   const isCur=x===P.cur,near=i>i0&&i<=i0+3;const pk=x.s.pick&&!x.ps.length;
-   if(isCur){ctx.beginPath();ctx.arc(X,Y,16+4*Math.sin(pulse),0,7);ctx.fillStyle='rgba(226,0,26,.18)';ctx.fill()}
-   const r=isCur?11:near?8.5:4;
-   if(pk){ctx.fillStyle='#FFD100';const q=r*.9;ctx.beginPath();ctx.roundRect?ctx.roundRect(X-q,Y-q,2*q,2*q,3):ctx.rect(X-q,Y-q,2*q,2*q);ctx.fill()}
-   else{ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.fillStyle=isCur?'#E2001A':near?'#E8E8E6':'#8C9097';ctx.fill()}
-   if(r>=8&&!pk){ctx.font=`700 ${isCur?11:10}px Inter,system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=isCur?'#fff':'#111';ctx.fillText(String(x.no||''),X,Y+.5)}}}
- if(ME){const X=sx(ME.xy[0]),Y=sy(ME.xy[1]);ctx.save();ctx.translate(X,Y);ctx.rotate((ME.h||0)*Math.PI/180);ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,8);ctx.lineTo(0,4);ctx.lineTo(-7,8);ctx.closePath();ctx.fillStyle='#fff';ctx.fill();ctx.restore()}
- ctx.restore();
- if(!isFull){ctx.beginPath();ctx.arc(cx0,cy0,rad,0,7);ctx.lineWidth=1.5;ctx.strokeStyle='#2A2C31';ctx.stroke();
-  ctx.font='600 10px Inter,system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#5F6268';ctx.fillText('N',cx0,cy0-rad+11)}
+function paint(){raf=0;if(!MP||!W)return;const s=V.s;
+ ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#14161A';ctx.fillRect(0,0,W,H);
+ const world=()=>ctx.setTransform(DPR*s,0,0,DPR*s,DPR*(W/2-V.cx*s),DPR*(H/2-V.cy*s)),screen=()=>ctx.setTransform(DPR,0,0,DPR,0,0);
+ world();const px=v=>v/s;ctx.lineCap='round';ctx.lineJoin='round';
+ ctx.fillStyle='#18231C';ctx.fill(MP.green);ctx.fillStyle='#23272D';ctx.fill(MP.bld);
+ ctx.strokeStyle='#34383F';ctx.lineWidth=px(1.2);ctx.setLineDash([px(5),px(4)]);ctx.stroke(MP.rail);ctx.setLineDash([]);
+ const RW=[13,10,7.5,5,0,3];const RC=['#5E5A4C','#50555E','#444951','#3A3E45',0,'#2C3036'];
+ for(const c of [5,3,2,1,0]){ctx.strokeStyle=RC[c];ctx.lineWidth=Math.max(px(c===5?.8:1.6),RW[c]);ctx.stroke(MP.r[c])}
+ // будинки, куди везу
+ const FC=['#3B4048','rgba(242,242,240,.16)','rgba(255,209,0,.30)'],SC=['#7B818A','#F2F2F0','#FFD100'],LW=[1.2,2,3.2];
+ for(const m of MARKS){if(!m.path)continue;ctx.fillStyle=FC[m.lv];ctx.fill(m.path);ctx.strokeStyle=SC[m.lv];ctx.lineWidth=px(LW[m.lv]);ctx.stroke(m.path)}
+ screen();const on=(X,Y,g)=>X>-g&&Y>-g&&X<W+g&&Y<H+g;
+ const i0=P?(P.cur?P.order.indexOf(P.cur):P.order.length):0;
+ // лінія: до поточної — яскрава, далі — приглушена
+ if(P)for(const i of [i0+2,i0+1,i0]){const x=P.order[i],L=x&&x.s.leg;if(!L)continue;const p=L.pts;ctx.beginPath();ctx.moveTo(sx(p[0][0]),sy(p[0][1]));for(let k=1;k<p.length;k++)ctx.lineTo(sx(p[k][0]),sy(p[k][1]));
+   ctx.strokeStyle=i===i0?'#FFD100':'rgba(255,209,0,.32)';ctx.lineWidth=i===i0?5:3;ctx.stroke()}
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ if(s>1.25){ctx.font=`500 ${s>2.2?12:11}px Inter,system-ui`;ctx.fillStyle='#6D727A';const hot=new Set(MARKS.map(m=>Math.round(m.xy[0]/4)+','+Math.round(m.xy[1]/4)));
+  for(const a of MP.addr){const X=sx(a.x),Y=sy(a.y);if(!on(X,Y,20)||hot.has(Math.round(a.x/4)+','+Math.round(a.y/4)))continue;if(MARKS.some(m=>m.lv&&Math.abs(sx(m.xy[0])-X)<24&&Math.abs(sy(m.xy[1])-Y)<14))continue;ctx.fillText(a.hn,X,Y)}}
+ ctx.font='600 13px Inter,system-ui';const used=[];
+ for(const l of MP.labels){const X=sx(l.x),Y=sy(l.y);if(!on(X,Y,0))continue;const w=ctx.measureText(l.name).width;if(w>l.l*s*1.25&&s<3)continue;
+  if(used.some(u=>Math.abs(u[0]-X)<w/2+40&&Math.abs(u[1]-Y)<26))continue;used.push([X,Y]);
+  ctx.save();ctx.translate(X,Y);ctx.rotate(l.a);ctx.lineWidth=4;ctx.strokeStyle='#14161A';ctx.strokeText(l.name,0,0);ctx.fillStyle='#A9AEB6';ctx.fillText(l.name,0,0);ctx.restore()}
+ // номери будинків і кількість посилок
+ for(const m of MARKS){const X=sx(m.xy[0]),Y=sy(m.xy[1]);if(!on(X,Y,40))continue;
+  if(!m.path){ctx.beginPath();ctx.arc(X,Y,m.lv===2?8:5,0,7);ctx.fillStyle=FC[m.lv];ctx.fill();ctx.setLineDash([3,3]);ctx.strokeStyle=SC[m.lv];ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([])}
+  if(s>(m.lv===2?.6:.95)&&(m.lv||s>1.25)){const t=m.hn.slice(0,3).join(' ');ctx.font=`700 ${m.lv===2?15:12}px Inter,system-ui`;ctx.lineWidth=3.5;ctx.strokeStyle='#14161A';ctx.strokeText(t,X,Y);ctx.fillStyle=m.lv===2?'#FFE36B':m.lv?'#fff':'#C2C6CC';ctx.fillText(t,X,Y)}
+  if(m.n>1&&(s>.8||m.lv===2)){const bx=m.path?Math.max(X+13,Math.min(sx(m.tr[0]),X+30)):X+11,by=m.path?Math.min(Y-12,Math.max(sy(m.tr[1]),Y-30)):Y-11,r=m.lv===2?10:8.5;ctx.beginPath();ctx.arc(bx,by,r,0,7);ctx.fillStyle=m.lv===2?'#FFD100':m.lv?'#F2F2F0':'#8A9098';ctx.fill();
+   ctx.font=`800 ${m.lv===2?13:11}px Inter,system-ui`;ctx.fillStyle='#111';ctx.fillText(m.n,bx,by+.5)}}
+ // де стати (на дорозі) і забрати
+ if(P){let k=0;const list=[];for(const x of P.order){if(x.done||x.s.via||!x.s.xy)continue;list.push([x,k++])}
+  for(const [x,i] of list.reverse()){const q=x.s.park||x.s.xy,X=sx(q[0]),Y=sy(q[1]);if(!on(X,Y,30))continue;const cur=x===P.cur;
+   if(cur){ctx.beginPath();ctx.arc(X,Y,(x.s.pick?23:17)+3*Math.sin(pulse),0,7);ctx.fillStyle='rgba(226,0,26,.25)';ctx.fill()}
+   if(x.s.pick){const r=cur?16:i<=3?13:9,im=ICON[pickIco(x.s.pick)];ctx.save();ctx.beginPath();ctx.roundRect?ctx.roundRect(X-r,Y-r,2*r,2*r,r*.5):ctx.rect(X-r,Y-r,2*r,2*r);ctx.clip();if(im.complete&&im.naturalWidth)ctx.drawImage(im,X-r,Y-r,2*r,2*r);ctx.restore();continue}
+   if(i>3&&s>.9)continue;const r=cur?12:i<=3?10:3.5;ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.fillStyle=cur?'#E2001A':i<=3?'#F2F2F0':'#8C9097';ctx.fill();
+   if(r>=8){ctx.font=`700 ${cur?13:11}px Inter,system-ui`;ctx.fillStyle=cur?'#fff':'#111';ctx.fillText(String(x.no||''),X,Y+.5)}}}
+ if(ME){ctx.save();ctx.translate(sx(ME.xy[0]),sy(ME.xy[1]));ctx.rotate((ME.h||0)*Math.PI/180);ctx.beginPath();ctx.moveTo(0,-15);ctx.lineTo(11,12);ctx.lineTo(0,6);ctx.lineTo(-11,12);ctx.closePath();ctx.lineWidth=3;ctx.strokeStyle='#14161A';ctx.stroke();ctx.fillStyle='#fff';ctx.fill();ctx.restore()}
 }
 setInterval(()=>{pulse+=.5;if(UIv==='drive'&&P&&P.cur)draw()},120);
 /* жести на радарі */
@@ -284,20 +334,25 @@ function tapMap(q){if(!P)return;let bi=null,bd=26*26;P.order.forEach(x=>{if(!x.s
 $('#bFull').onclick=()=>{document.body.classList.toggle('full');hap('light');setTimeout(()=>{resize();tgBack()},30)};
 /* GPS */
 let ME=null,watch=null;
-$('#bMe').onclick=()=>{if(watch!==null){if(ME){V.cx=ME.xy[0];V.cy=ME.xy[1];V.s=Math.max(V.s,1.8);manual();draw()}return}
- if(!navigator.geolocation){toast('Геолокація недоступна');return}
- watch=navigator.geolocation.watchPosition(p=>{ME={xy:fromLL(p.coords.latitude,p.coords.longitude),h:p.coords.heading||0,t:now()};$('#bMe').classList.add('on');if(!V.manual)autoFit();draw()},
-  ()=>{toast('Немає доступу до геолокації');navigator.geolocation.clearWatch(watch);watch=null},{enableHighAccuracy:true,maximumAge:5000})};
+function gps(quiet){if(watch!==null||!navigator.geolocation){if(!quiet&&!navigator.geolocation)toast('Геолокація недоступна');return}
+ watch=navigator.geolocation.watchPosition(p=>{const xy=fromLL(p.coords.latitude,p.coords.longitude);let h=p.coords.heading;if(!(h>=0)&&ME&&Math.hypot(xy[0]-ME.xy[0],xy[1]-ME.xy[1])>6)h=Math.atan2(xy[0]-ME.xy[0],-(xy[1]-ME.xy[1]))*180/Math.PI;
+   ME={xy,h:h>=0||h<0?h:ME?ME.h:0,t:now()};$('#bMe').classList.add('on');if(!S.cfg.gps){S.cfg.gps=true;save('cfg')}if(!V.manual)autoFit();draw()},
+  ()=>{if(!quiet)toast('Немає доступу до геолокації');navigator.geolocation.clearWatch(watch);watch=null},{enableHighAccuracy:true,maximumAge:3000})}
+$('#bMe').onclick=()=>{if(watch===null)gps();else if(ME){V.cx=ME.xy[0];V.cy=ME.xy[1];V.s=Math.max(V.s,1.8);manual();draw()}};
 
 /* ========== РОЗБІР СПИСКУ ========== */
 function addLines(text){const lines=String(text).split(/\n+/).map(s=>s.trim()).filter(Boolean);let n=0,no=0;
- for(const ln of lines){const r=E.parseLine(ln);S.day.parcels.push({id:uid(),raw:ln,k:r.k,num:r.num,count:r.count||1,urgent:!!r.urgent,st:'todo',t:0});n++;if(!r.k||!r.num)no++}
- save('day');return{n,no}}
-function setAddr(p,text){const r=E.parseLine(text);p.k=r.k;p.num=r.num;if(r.urgent)p.urgent=true;p.addr=text}
+ for(const ln of lines){const r=E.parseLine(ln);S.day.parcels.push({id:uid(),raw:ln,k:r.k,num:r.num,count:r.count||1,due:r.urgent?720:0,st:'todo',t:0});n++;if(!r.k||!r.num)no++}
+ return{n,no}}
+function setAddr(p,text){const r=E.parseLine(text);p.k=r.k;p.num=r.num;if(r.urgent)p.due=720;p.addr=text}
 const lab=p=>p.k?E.short(p.k)+' '+(p.num||'?'):(p.addr||p.raw);
 function groupP(ps){const m=new Map();for(const p of ps){const l=lab(p);const g=m.get(l)||{l,n:0,ps:[]};g.n+=p.count||1;g.ps.push(p);m.set(l,g)}return[...m.values()]}
-function stopTitle(x){if(!x.ps.length)return x.s.pick||x.s.t;const by={};for(const p of x.ps){const k=E.short(p.k);const n=String(p.num||'?').replace(/[A-Z]+$/,'');(by[k]=by[k]||[]).includes(n)||by[k].push(n)}
+function stopTitle(x){if(!x.ps.length)return pickName(x.s.pick)||x.s.t;const by={},many=new Set(x.ps.map(p=>p.num)).size>4;for(const p of x.ps){const k=E.short(p.k);const n=many?String(p.num||'?').replace(/[A-Z]+$/,''):String(p.num||'?');(by[k]=by[k]||[]).includes(n)||by[k].push(n)}
  return Object.entries(by).map(([k,ns])=>k+' '+ns.join(', ')).join(' · ')}
+const pickName=t=>t?t.replace(/\bBW\b/,'Bohaterów Warszawy'):'';
+const hmM=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const dueOf=x=>x.todo.reduce((a,p)=>p.due&&(!a||p.due<a)?p.due:a,0);
+const dueTag=x=>{const d=dueOf(x);return d?`<span class="due${minNow()>d||x.s.late?' late':''}">до ${hmM(d)}</span>`:''};
 const nOf=x=>x.ps.reduce((a,p)=>a+(p.count||1),0);
 
 /* ========== ДІЇ ========== */
@@ -305,15 +360,25 @@ const hap=t=>{const tg=TG();try{if(tg&&tg.HapticFeedback){if(t==='ok')tg.HapticF
 let tT;function toast(msg,undo,mark){const el=$('#toast');el.innerHTML=(mark?'<span class="dot"></span>':'')+`<span>${msg}</span>`+(undo?'<button>Скасувати</button>':'');
  if(undo)el.querySelector('button').onclick=()=>{undo();el.classList.remove('on');hap('light')};el.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>el.classList.remove('on'),undo?5000:2400)}
 
-function act(fn,msg){const snap=JSON.stringify(S.day);const before=plan()?P.processed:0;fn();if(!S.day.started&&S.day.parcels.some(p=>p.st==='done'||p.st==='awizo'))S.day.started=now();
+/* будь-яка дія. Якщо змінився склад списку, строки чи налаштування — решта маршруту рахується заново від поточного місця */
+function act(fn,msg,force){const snap=JSON.stringify(S.day);const before=plan()?P.processed:0,sig=routeSig();fn();const d=S.day;if(!d.started&&d.parcels.some(p=>p.st==='done'||p.st==='awizo'))d.started=now();
+ if(force||(MAPD&&routeSig()!==sig))rebase();
  save('day');V.manual=false;$('#bCtr').style.display='none';render();const after=P?P.processed:0;
  const undo=()=>{S.day=JSON.parse(snap);save('day');render()};
  if(P&&Math.floor(after/10)>Math.floor(before/10)){const k=Math.floor(after/10),dur=P.blockDur[k-1],best=Math.min(...P.blockDur);hap('ok');toast(`Блок ${k} готовий · ${fmtMin(dur)}${k>1&&dur<=best?' · найшвидший':''}`,undo,true)}
- else if(P&&!P.cur&&P.total){hap('ok');toast('Район закрито',undo,true)}
+ else if(P&&!P.cur&&P.total&&after>before){hap('ok');toast('Район закрито',undo,true)}
  else if(msg)toast(msg,undo)}
-function deliverStop(x){hap('medium');act(()=>{x.ps.forEach(p=>{if(p.st==='todo'){p.st='done';p.t=now()}});S.day.visited[x.s.id]=now();S.day.defer=(S.day.defer||[]).filter(i=>i!==x.s.id)},`${esc(stopTitle(x))} ✓`)}
-function awizoStop(x){hap('medium');act(()=>{x.ps.forEach(p=>{if(p.st==='todo'){p.st='awizo';p.t=now()}});S.day.visited[x.s.id]=now();S.day.defer=(S.day.defer||[]).filter(i=>i!==x.s.id)},'Авізо')}
-function laterStop(x){act(()=>{S.day.defer=(S.day.defer||[]).filter(i=>i!==x.s.id).concat(x.s.id)},'Перенесено в кінець')}
+const here=x=>{S.day.visited[x.s.id]=now();S.day.pos=(x.s.park||x.s.xy||[]).map(Math.round);if(!S.day.pos.length)S.day.pos=null;if(!/^(solo|later)/.test(x.s.id))S.day.posId=x.s.id};
+function finish(x,st,msg){hap('medium');act(()=>{x.ps.forEach(p=>{if(p.st==='todo'){p.st=st;p.t=now()}});here(x)},msg)}
+const deliverStop=x=>finish(x,'done',`${esc(stopTitle(x))} ✓`),awizoStop=x=>finish(x,'awizo','Авізо');
+const setLater=(x,v)=>act(()=>x.todo.forEach(p=>p.later=v),v?'У кінець маршруту':'Повернуто на місце');
+function removeP(ids,msg){const s=new Set(ids);hap('medium');act(()=>{S.day.parcels=S.day.parcels.filter(p=>!s.has(p.id))},msg||'Видалено, маршрут оновлено')}
+const setDue=(ps,d)=>act(()=>ps.forEach(p=>p.due=d),d?`До ${hmM(d)} — маршрут оновлено`:'Без часу');
+/* вибір строку: без часу / до 12:00 / свій */
+const dueSeg=d=>`<div class="seg dueseg"><button data-due="0" class="${d?'':'on'}">Без часу</button><button data-due="720" class="${d===720?'on':''}">До 12:00</button><label class="${d&&d!==720?'on':''}"><span>${d&&d!==720?'До '+hmM(d):'Свій час'}</span><input type="time" value="${d&&d!==720?hmM(d):''}" aria-label="Свій час"></label></div>`;
+function bindDue(sh,fn){sh.querySelectorAll('[data-due]').forEach(b=>b.onclick=()=>{closeSheet();fn(+b.dataset.due)});const i=sh.querySelector('.dueseg input');
+ i.onclick=()=>{try{i.showPicker&&i.showPicker()}catch(e){}};i.onblur=()=>{if(i.dataset.v&&sh.classList.contains('on')){closeSheet();fn(+i.dataset.v)}};
+ i.onchange=()=>{const [h,m]=i.value.split(':').map(Number);if(!(h>=0))return;i.dataset.v=h*60+m;i.previousElementSibling.textContent='До '+i.value;i.parentElement.parentElement.querySelectorAll('.on').forEach(e=>e.classList.remove('on'));i.parentElement.classList.add('on')}}
 function cycle(p){act(()=>{if(p.st==='todo'){p.st='done';p.t=now()}else if(p.st==='done'){p.st='awizo';p.t=now()}else{p.st='todo';p.t=0}})}
 function navTo(x){const ll=toLL(x.s.xy);if(!ll)return;const [la,lo]=ll.map(v=>v.toFixed(6));const n=S.cfg.nav;
  const url=n==='om'?`om://map?ll=${la},${lo}&n=${encodeURIComponent(stopTitle(x))}`:n==='apple'?`https://maps.apple.com/?daddr=${la},${lo}&dirflg=d`:`https://www.google.com/maps/dir/?api=1&destination=${la},${lo}&travelmode=driving`;
@@ -329,38 +394,52 @@ const IC={nav:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
  pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>',
  undo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"/></svg>',
  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+ re:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-3.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14.5 3.5L20 15M20 20v-5h-5"/></svg>',
+ bin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>',
  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
-function renderDrive(){const el=$('#mission');if(!P){el.innerHTML='';return}
- $('#hClock').textContent=hm(now());$('#hEta').textContent=P.eta?'фініш ~'+hm(P.eta):P.total?'':'';
- $('#hMoney').innerHTML=`${P.processed}<span> / ${P.total}</span>`;$('#hBlk').textContent=P.total?`блок ${P.curBlock} з ${P.nBlocks}`:'';
- $('#blocks').innerHTML=P.total?Array.from({length:P.nBlocks},(_,i)=>`<i class="${i<P.blockDur.length?'d':i===P.blockDur.length?'c':''}"></i>`).join(''):'';
- if(!P.total){el.innerHTML=`<div class="empty"><b>Список порожній</b>Вставте ранкові посилки — маршрут збудується сам.<br><br><button class="mainbtn" id="goP">Додати посилки</button></div>`;$('#goP').onclick=()=>go('parcels');return}
- let h='';const x=P.cur;
- if(!x){h+=`<div class="empty"><b>Район закрито</b>${P.delivered} доставлено · ${P.awizo} авізо${P.start?' · '+fmtMin(now()-P.start):''}</div>`}
- else{const i0=P.order.indexOf(x);const todoN=x.todo.reduce((a,p)=>a+(p.count||1),0);
-  h+=`<div class="meta"><span>${x.no} з ${P.real.length} · ${esc(blockName(x.s))}</span>${x.s.urgent?'<span class="u">до 12:00</span>':''}${x.s.brk?'<span>· перерва</span>':''}</div>
-  <div class="ttl">${esc(stopTitle(x))}</div>
-  ${x.s.pick?`<div class="pick">${esc(x.s.pick)} — забрати</div>`:''}
-  ${x.ps.length?`<div class="chips">${x.ps.map(p=>`<button class="chip${p.st==='done'?' done':p.st==='awizo'?' awizo':''}${p.loose?' loose':''}" data-p="${p.id}">${esc(chipLab(x,p))}${(p.count||1)>1?' ×'+p.count:''}${p.urgent?'<small style="color:var(--red)">12:00</small>':''}</button>`).join('')}</div>`:'<div style="height:12px"></div>'}
-  <button class="mainbtn" id="aDone">${x.ps.length?'Доставлено'+(todoN>1?' · '+todoN:''):'Заїхав'}</button>
-  <div class="sub"><button class="sbtn" id="aNav">${IC.nav}Їхати</button><button class="sbtn" id="aAw">${IC.mail}Авізо</button><button class="sbtn" id="aMore">${IC.more}Ще</button></div>`;
-  const next=P.order.slice(i0+1).filter(y=>!y.done&&!y.s.via);
-  if(next.length){h+=`<div class="sect"><span>Далі</span><span>${next.length}</span></div>`;const lim=showAll?next.length:Math.min(next.length,8);
-   h+=next.slice(0,lim).map(rowHtml).join('');if(next.length>lim)h+=`<button class="more" id="more">Показати всі</button>`}}
+function renderDrive(){const el=$('#mission'),nw=$('#now');if(!P){el.innerHTML=nw.innerHTML='';return}
+ hud();
+ if(!P.total){nw.innerHTML=`<div class="empty"><b>Список порожній</b>Вставте ранкові посилки — маршрут збудується сам.<br><br><button class="mainbtn" id="goP">Додати посилки</button></div>`;el.innerHTML='';$('#goP').onclick=()=>go('parcels');return}
+ const x=P.cur;let h='';
+ if(!x)nw.innerHTML=`<div class="empty"><b>Район закрито</b>${P.delivered} доставлено · ${P.awizo} авізо${P.start?' · '+fmtMin(now()-P.start):''}</div>`;
+ else{const n=x.todo.reduce((a,p)=>a+(p.count||1),0),multi=x.ps.length>1||(x.ps[0]&&(x.ps[0].count||1)>1);
+  nw.innerHTML=`<div class="hd">${x.s.pick?icoHtml(x.s.pick):''}<div class="ttl">${esc(multi?streetsOf(x):stopTitle(x))}</div>${dueTag(x)}</div>
+  ${x.s.pick&&x.ps.length?`<div class="pick">і ${esc(pickName(x.s.pick))}</div>`:''}
+  ${multi?`<div class="chips">${x.ps.map(p=>`<button class="chip${p.st==='done'?' done':p.st==='awizo'?' awizo':''}" data-p="${p.id}">${esc(chipLab(x,p))}${(p.count||1)>1?`<small>×${p.count}</small>`:''}</button>`).join('')}</div>`:''}
+  <div class="acts"><button class="mainbtn" id="aDone">${x.ps.length?'Доставлено'+(n>1?' · '+n:''):'Заїхав'}</button><button class="ib" id="aNav" aria-label="Навігація">${IC.nav}</button>${x.ps.length?`<button class="ib" id="aAw" aria-label="Авізо">${IC.mail}</button>`:''}<button class="ib" id="aMore" aria-label="Ще">${IC.more}</button></div>`;
+  const next=P.order.slice(P.order.indexOf(x)+1).filter(y=>!y.done&&!y.s.via);
+  h+=`<div class="lh"><span>Далі${next.length?' · '+next.length:''}</span><button id="reB">${IC.re}Перебудувати</button></div>`+next.slice(0,showAll?999:15).map(rowHtml).join('');if(next.length>15&&!showAll)h+=`<button class="more" id="more">Показати всі</button>`}
  const done=P.order.filter(y=>y.done&&!y.s.via);
- if(done.length)h+=`<div class="sect"><span>Пройдено</span><span>${done.length}</span></div>`+done.slice(-4).reverse().map(rowHtml).join('');
- el.innerHTML=h;
- if(x){$('#aDone').onclick=()=>deliverStop(x);$('#aAw').onclick=()=>{if(!x.todo.length){toast('Нема посилок для авізо');return}awizoStop(x)};$('#aNav').onclick=()=>navTo(x);$('#aMore').onclick=()=>stopSheet(x);
-  el.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{hap('light');cycle(byId(b.dataset.p))})}
- el.querySelectorAll('.row').forEach(b=>b.onclick=()=>{const y=P.order.find(z=>z.s.id===b.dataset.s);if(y)stopSheet(y)});
- const m=$('#more');if(m)m.onclick=()=>{showAll=true;renderDrive()}}
+ if(done.length)h+=`<button class="more" id="dn">${showDone?'Сховати пройдені':'Пройдено · '+done.length}</button>`+(showDone?done.slice().reverse().map(rowHtml).join(''):'');
+ const st=el.scrollTop,key=x?x.s.id:'';el.innerHTML=h;el.scrollTop=el.dataset.k===key?st:0;el.dataset.k=key;
+ if(x){$('#aDone').onclick=()=>deliverStop(x);$('#aNav').onclick=()=>navTo(x);$('#aMore').onclick=()=>stopSheet(x);$('#reB').onclick=rebuildSheet;const aw=$('#aAw');if(aw)aw.onclick=()=>awizoStop(x);
+  nw.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{hap('light');cycle(byId(b.dataset.p))})}
+ el.querySelectorAll('.row').forEach(b=>b.onclick=()=>{const y=P.order.find(z=>String(P.order.indexOf(z))===b.dataset.i);if(y)stopSheet(y)});
+ const m=$('#more');if(m)m.onclick=()=>{showAll=true;renderDrive()};const d=$('#dn');if(d)d.onclick=()=>{showDone=!showDone;renderDrive()}}
+let showDone=false;
+function hud(){$('#hClock').innerHTML=hm(now())+(P.eta?` <small>→ ${hm(P.eta)}</small>`:'');$('#hMoney').innerHTML=P.total?`${P.processed} <small>/ ${P.total}</small>`:'';
+ $('#blocks').innerHTML=P.total?Array.from({length:P.nBlocks},(_,i)=>`<i class="${i<P.blockDur.length?'d':i===P.blockDur.length?'c':''}"></i>`).join(''):''}
+const streetsOf=x=>[...new Set(x.ps.map(p=>E.short(p.k)))].join(' · ');
 const chipLab=(x,p)=>{const multi=x.ps.some(q=>q.k!==p.k);return(multi?E.short(p.k)+' ':'')+(p.num||'?')};
-function rowHtml(y){const L=y.s.leg;const d=L?(L.m<1000?Math.round(L.m)+' м':(L.m/1000).toFixed(1)+' км'):'';const pk=y.s.pick;
- return `<button class="row${y.done?' done':''}${y.s.urgent?' urg':''}" data-s="${esc(y.s.id)}"><span class="n">${y.done?'✓':y.no}</span><span class="x"><b>${esc(stopTitle(y))}</b>${pk?`<small class="pk">${esc(pk)}</small>`:y.def?'<small>відкладено</small>':''}</span><span class="m"><b>${nOf(y)||''}</b>${d}</span></button>`}
-const BLK=[['jer224','Jerozolimskie'],['apt2','Apartamentowa'],['bw3','Bohaterów Warszawy · 1 Maja'],['sos16','Sosnkowskiego · Drzymały'],['bod18','Bodycha'],['web','сітка Bzów · Spisaka'],['cie','Cierlicka · BW'],['pia2','Piastowska'],['regh','Regulska · Górna Droga'],['post','пошта BW 6'],['dw29','Skoroszewska']];
-let ORDER=null;function blockName(s){if(!ORDER){ORDER=[];const w=a=>a.forEach(x=>{if(x.if){w(x.then);w(x.else||[])}else if(x.opt)w(x.opt);else ORDER.push(x.id||x.dyn)});w(E.PROGRAM)}
- const i=ORDER.indexOf(String(s.id).split('.')[0]);let b='';for(const [k,t] of BLK)if(ORDER.indexOf(k)<=i)b=t;return b}
+function rowHtml(y){const n=nOf(y);
+ return `<button class="row${y.done?' done':''}" data-i="${P.order.indexOf(y)}">${y.s.pick&&!y.done?icoHtml(y.s.pick):`<span class="n">${y.done?'✓':y.no}</span>`}<span class="x">${esc(stopTitle(y))}</span>${y.done?'':dueTag(y)}${n>1?`<span class="m">×${n}</span>`:''}</button>`}
 
+/* ========== ПЕРЕБУДОВА ========== */
+function rebuildSheet(){plan();const todo=S.day.parcels.filter(p=>p.st==='todo'&&p.k);const G=new Map();for(const x of P.order)for(const p of x.todo)(G.get(p.k)||G.set(p.k,[]).get(p.k)).push(p);
+ const MK={};let free=!!S.day.free,vv=[null,null],tm;
+ const left=()=>todo.filter(p=>!MK[p.k]);const km=r=>r?`${(r.driveM/1000).toFixed(1)} км · ${fmtMin(r.driveSec*1000)}`:'рахую…';
+ openSheet(`<h3>Перебудувати маршрут</h3><div class="desc" id="rI"></div><div class="vars"><button data-v="0"><b>Мій порядок</b><small></small></button><button data-v="1"><b>Найкоротший</b><small></small></button></div>
+ <button class="mainbtn" id="rG">Перебудувати</button>
+ <div class="desc" style="margin-top:18px">Щось уже зробили або відмінили? Позначте вулицю.</div>
+ <div class="list">${[...G].map(([k,ps])=>`<div class="prow" data-k="${k}"><span class="x"><b>${esc(E.short(k))}</b><small>${esc([...new Set(ps.map(p=>p.num))].join(', '))}</small></span><button class="trash ok" data-m="done" aria-label="Уже зроблено">${IC.ok}</button><button class="trash" data-m="del" aria-label="Видалити">${IC.bin}</button></div>`).join('')}</div>`,sh=>{
+  const calc=()=>{vv=[null,null];show();clearTimeout(tm);tm=setTimeout(()=>{const o={start:S.day.arch.length||P.processed?curStart():null,now:minNow(),lastId:S.day.posId||null,doneIds:P.order.filter(x=>x.done&&!x.s.via).map(x=>x.s.id),donePicks:P.order.filter(x=>x.done&&x.s.pick).map(x=>x.s.pick).concat(S.day.skip)};
+    vv[0]=buildWith(left(),{...o,free:false});show();setTimeout(()=>{vv[1]=buildWith(left(),{...o,free:true});show()},20)},60)};
+  const show=()=>{const L=left();$('#rI')&&($('#rI').textContent=`Лишилось посилок: ${L.reduce((a,p)=>a+(p.count||1),0)}. Рахую ${ME&&now()-ME.t<3e5?'від вашого місця':S.day.pos?'від останньої зупинки':'від початку району'}.`);
+   sh.querySelectorAll('.vars button').forEach((b,i)=>{b.classList.toggle('on',!!i===free);b.querySelector('small').textContent=km(vv[i])})};
+  sh.querySelectorAll('.vars button').forEach((b,i)=>b.onclick=()=>{free=!!i;hap('light');show()});
+  sh.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const r=b.closest('.prow'),k=r.dataset.k,m=b.dataset.m;MK[k]=MK[k]===m?undefined:m;hap('light');r.classList.toggle('off',!!MK[k]);r.querySelectorAll('[data-m]').forEach(q=>q.classList.toggle('on',MK[k]===q.dataset.m));calc()});
+  $('#rG').onclick=()=>{clearTimeout(tm);closeSheet();showAll=false;act(()=>{const d=S.day,t=now();d.parcels.forEach(p=>{if(p.st==='todo'&&MK[p.k]==='done'){p.st='done';p.t=t}});d.parcels=d.parcels.filter(p=>!(p.st==='todo'&&MK[p.k]==='del'));d.free=free},'Маршрут перебудовано',true)};
+  calc()})}
 /* ========== ШТОРКИ ========== */
 const stack=[];
 function openSheet(html,bind){$('#sheet').innerHTML=html;$('#sheet').classList.add('on');$('#scrim').classList.add('on');stack.push(closeSheet);tgBack();bind&&bind($('#sheet'))}
@@ -368,37 +447,40 @@ function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.r
 $('#scrim').onclick=()=>closeSheet();
 function tgBack(){const tg=TG();if(!tg||!tg.BackButton)return;(stack.length||full())?tg.BackButton.show():tg.BackButton.hide()}
 const actBtn=(a,ic,t,cls)=>`<button class="act${cls?' '+cls:''}" data-a="${a}">${ic}${t}</button>`;
-function stopSheet(x){const L=x.s.leg;
- openSheet(`<div class="desc">${x.s.via?'проїзд':(x.no||'')+' з '+P.real.length} · ${esc(blockName(x.s))}${L?' · '+(L.m<1000?Math.round(L.m)+' м':(L.m/1000).toFixed(1)+' км'):''}</div>
- <h3>${esc(stopTitle(x))}</h3>${x.s.pick?`<div class="pick">${esc(x.s.pick)}</div>`:''}
- <div class="list">${x.ps.map(p=>`<button class="prow" data-p="${p.id}"><span class="x"><b>${esc(lab(p))}${(p.count||1)>1?' ×'+p.count:''}</b><small>${esc(p.raw)}${p.loose?' · адреса поза шаблоном':''}</small></span>${stTag(p)}</button>`).join('')}</div>
- <div class="list">${x.done?actBtn('undo',IC.undo,'Повернути в маршрут'):actBtn('done',IC.ok,x.ps.length?'Доставлено':'Заїхав')}${actBtn('nav',IC.nav,'Навігація')}${actBtn('show',IC.map,'Показати на мапі')}${x.done?'':actBtn('later',IC.later,'Пізніше — в кінець маршруту')}${actBtn('note',IC.pen,'Тут маршрут не такий')}</div>`,sh=>{
-  sh.querySelectorAll('.prow').forEach(b=>b.onclick=()=>{closeSheet();parcelSheet(byId(b.dataset.p))});
+function stopSheet(x){const one=x.ps.length===1;
+ openSheet(`<div class="hd">${x.s.pick?icoHtml(x.s.pick):''}<h3 style="flex:1">${esc(stopTitle(x))}</h3></div>
+ ${x.todo.length?`<div style="margin-top:12px">${dueSeg(dueOf(x))}</div>`:''}
+ ${x.todo.length&&x.s.late?`<div class="desc" style="color:#FF5A66">За розрахунком сюди не встигаю до ${hmM(dueOf(x))}</div>`:''}
+ <div class="list">${one?'':x.ps.map(p=>`<div class="prow"><button class="x" data-p="${p.id}" style="text-align:left"><b>${esc(lab(p))}${(p.count||1)>1?' ×'+p.count:''}</b></button>${stTag(p)}<button class="trash" data-d="${p.id}" aria-label="Видалити">${IC.bin}</button></div>`).join('')}</div>
+ <div class="list">${x.done?actBtn('undo',IC.undo,'Повернути в маршрут'):actBtn('done',IC.ok,x.ps.length?'Доставлено':'Заїхав')}${actBtn('nav',IC.nav,'Навігація')}${actBtn('show',IC.map,'Показати на мапі')}${x.done||!x.todo.length?'':x.s.later?actBtn('back',IC.undo,'Повернути на своє місце'):actBtn('later',IC.later,'Пізніше — в кінець маршруту')}${one?actBtn('edit',IC.pen,'Змінити адресу або кількість'):''}${actBtn('note',IC.pen,'Тут маршрут не такий')}${x.ps.length?actBtn('del',IC.bin,one?'Видалити адресу':'Видалити всі адреси зупинки','danger'):x.done?'':actBtn('skip',IC.x,'Сьогодні не заїжджати','danger')}</div>`,sh=>{
+  if(x.todo.length)bindDue(sh,d=>setDue(x.todo,d));
+  sh.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{closeSheet();parcelSheet(byId(b.dataset.p))});
+  sh.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{closeSheet();removeP([b.dataset.d])});
   sh.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;closeSheet();
-   if(a==='done')deliverStop(x);else if(a==='nav')navTo(x);else if(a==='later')laterStop(x);else if(a==='note')noteSheet(x);
-   else if(a==='show'){go('drive');V.cx=x.s.xy[0];V.cy=x.s.xy[1];V.s=Math.max(V.s,2.2);manual();draw()}
-   else if(a==='undo')act(()=>{x.ps.forEach(p=>{p.st='todo';p.t=0});delete S.day.visited[x.s.id]},'Повернуто')})})}
-const stTag=p=>p.st==='done'?'<span class="tag done">доставлено</span>':p.st==='awizo'?'<span class="tag awizo">авізо</span>':p.st==='gone'?'<span class="tag gone">прибрано</span>':p.urgent?'<span class="tag urg">до 12:00</span>':'';
+   if(a==='done')deliverStop(x);else if(a==='nav')navTo(x);else if(a==='later')setLater(x,true);else if(a==='back')setLater(x,false);else if(a==='note')noteSheet(x);else if(a==='edit')parcelSheet(x.ps[0]);
+   else if(a==='del')removeP(x.ps.map(p=>p.id));else if(a==='skip')act(()=>S.day.skip.push(x.s.pick),'Прибрано на сьогодні');
+   else if(a==='show'){go('drive');setTimeout(()=>{V.cx=x.s.xy[0];V.cy=x.s.xy[1];V.s=Math.max(V.s,2.2);manual();draw()},60)}
+   else if(a==='undo')act(()=>{x.ps.forEach(p=>{p.st='todo';p.t=0});delete S.day.visited[x.s.id];if(x.arch)S.day.arch=S.day.arch.filter(q=>q!==x.arch)},'Повернуто')})})}
+const stTag=p=>p.st==='done'?'<span class="tag done">доставлено</span>':p.st==='awizo'?'<span class="tag awizo">авізо</span>':p.st==='gone'?'<span class="tag gone">прибрано</span>':p.due?`<span class="due">до ${hmM(p.due)}</span>`:'';
 function parcelSheet(p){if(!p)return;
  openSheet(`<div class="desc">${esc(p.raw)}</div><h3>${esc(lab(p))}</h3>
  <div class="inrow" style="margin-top:12px"><input class="inp" id="pa" value="${esc(p.k?E.short(p.k)+' '+p.num:'')}" placeholder="Вулиця і номер"><button class="sbtn" id="ps" style="width:80px;background:var(--yel);color:#141100">OK</button></div>
  <div class="desc" id="pHint" style="margin-top:6px"></div>
  <div class="cnt"><span style="flex:1">Кількість</span><button id="cm">−</button><b id="cn">${p.count||1}</b><button id="cp">+</button></div>
- <label class="chk"><input type="checkbox" id="pu" ${p.urgent?'checked':''}>Доставка до 12:00</label>
- <div class="list">${p.st!=='done'?actBtn('done',IC.ok,'Доставлено'):''}${p.st!=='awizo'?actBtn('awizo',IC.mail,'Авізо'):''}${p.st!=='todo'?actBtn('todo',IC.undo,'Повернути в маршрут'):''}${p.st!=='gone'?actBtn('gone',IC.x,'Клієнт скасував — прибрати','danger'):''}</div>`,sh=>{
+ ${dueSeg(p.due||0)}
+ <div class="list">${p.st!=='done'?actBtn('done',IC.ok,'Доставлено'):''}${p.st!=='awizo'?actBtn('awizo',IC.mail,'Авізо'):''}${p.st!=='todo'?actBtn('todo',IC.undo,'Повернути в маршрут'):''}${actBtn('gone',IC.bin,'Видалити адресу','danger')}</div>`,sh=>{bindDue(sh,d=>setDue([p],d));
   const hint=()=>{const v=$('#pa').value.trim(),r=E.parseLine(v);$('#pHint').textContent=v?(r.k?`${E.N[r.k]} ${r.num||'— без номера'}`:'Вулицю не впізнано'):''};
   $('#pa').oninput=hint;hint();
   $('#ps').onclick=()=>{const v=$('#pa').value.trim();if(!v)return;act(()=>setAddr(p,v),'Адресу збережено');closeSheet()};
-  $('#cm').onclick=()=>{p.count=Math.max(1,(p.count||1)-1);$('#cn').textContent=p.count;save('day');render()};
-  $('#cp').onclick=()=>{p.count=(p.count||1)+1;$('#cn').textContent=p.count;save('day');render()};
-  $('#pu').onchange=e=>act(()=>{p.urgent=e.target.checked},e.target.checked?'Поставлено одразу після Apartamentowa':'Звичайна доставка');
-  sh.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const s=b.dataset.a;closeSheet();act(()=>{p.st=s;p.t=s==='todo'?0:now()},s==='gone'?'Прибрано з маршруту':s==='done'?'Доставлено':s==='awizo'?'Авізо':'Повернуто')})})}
+  $('#cm').onclick=()=>{act(()=>{p.count=Math.max(1,(p.count||1)-1)});$('#cn').textContent=p.count};
+  $('#cp').onclick=()=>{act(()=>{p.count=(p.count||1)+1});$('#cn').textContent=p.count};
+  sh.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const s=b.dataset.a;closeSheet();if(s==='gone'){removeP([p.id]);return}act(()=>{p.st=s;p.t=s==='todo'?0:now()},s==='done'?'Доставлено':s==='awizo'?'Авізо':'Повернуто')})})}
 function noteSheet(x){openSheet(`<div class="desc">Зауваження до маршруту</div><h3>${esc(x?stopTitle(x):'Загальне')}</h3>
  <div class="desc" style="margin:6px 0 10px">Як має бути? Напр.: «ця зупинка — після…», «стаю біля…, звідси пішки…».</div>
  <textarea id="nt" rows="4" placeholder="Що не так і як треба"></textarea><button class="mainbtn" id="ns" style="margin-top:10px">Зберегти</button>`,()=>{
   setTimeout(()=>$('#nt').focus(),250);
   $('#ns').onclick=()=>{const t=$('#nt').value.trim();if(!t)return;const i=x?P.order.indexOf(x):-1;
-   S.notes.push({t:now(),stop:x?x.s.id:'',title:x?stopTitle(x):'Загальне',rule:x?x.s.t:'',prev:i>0?stopTitle(P.order[i-1]):'',next:x&&P.order[i+1]?stopTitle(P.order[i+1]):'',text:t});save('notes');closeSheet();toast('Зауваження збережено')}})}
+   S.notes.push({t:now(),stop:x?x.s.id:'',title:x?stopTitle(x):'Загальне',rule:x?x.s.t+' · '+x.s.id+(S.day.free?' · найкоротший':''):'',prev:i>0?stopTitle(P.order[i-1]):'',next:x&&P.order[i+1]?stopTitle(P.order[i+1]):'',text:t});save('notes');closeSheet();toast('Зауваження збережено')}})}
 
 /* ========== ЕКРАН «ПОСИЛКИ» ========== */
 let pFilter='all',pQ='',selMode=false;const SEL=new Set();
@@ -407,15 +489,15 @@ function renderParcels(){const el=$('#pPage');const d=S.day;const old=d.date!==t
  if(old)h+=`<div class="st" style="margin-bottom:12px"><b style="font-size:17px">Список за ${esc(d.date)}</b><small>Почніть новий день — цей збережеться в підсумках.</small><button class="mainbtn" id="nd" style="margin-top:10px">Новий день</button></div>`;
  h+=`<textarea id="bulk" rows="3" placeholder="Вставте список: один рядок — одна посилка"></textarea>
  <div class="bar2"><button class="sbtn" id="addB" style="flex:1;background:var(--yel);color:#141100">Додати</button></div>
- <div class="lead">«x2» — кілька посилок, «do 12» — до 12:00. Без адреси — допишете потім.</div>`;
+ <div class="lead">«x2» — кілька посилок. Час «до…» ставте потім: натисніть на адресу.</div>`;
  if(P&&P.noaddr.length)h+=`<div class="sect" style="color:var(--yel)"><span>Без адреси</span><span>${P.noaddr.length}</span></div>`+P.noaddr.map(prow).join('');
  if(P&&P.out.length)h+=`<div class="sect" style="color:#F0707C"><span>Не ваш район</span><span>${P.out.length}</span></div>`+P.out.map(prow).join('');
  h+=`<div class="sect"><span>Усі посилки</span><button class="lnk" id="selT">${selMode?'Готово':'Вибрати кілька'}</button></div>
  <input class="inp" id="pq" placeholder="Пошук: вулиця або номер" value="${esc(pQ)}">
- <div class="seg">${[['all','Усі',cnt(p=>p.st!=='gone')],['todo','Везу',cnt(p=>p.st==='todo')],['done','Готово',cnt(p=>p.st==='done'||p.st==='awizo')],['gone','Прибрані',cnt(p=>p.st==='gone')]].map(([k,t,n])=>`<button data-f="${k}" class="${pFilter===k?'on':''}">${t} ${n}</button>`).join('')}</div><div id="plist"></div>`;
+ <div class="seg">${[['all','Усі',cnt(p=>p.st!=='gone')],['todo','Везу',cnt(p=>p.st==='todo')],['done','Готово',cnt(p=>p.st==='done'||p.st==='awizo')]].map(([k,t,n])=>`<button data-f="${k}" class="${pFilter===k?'on':''}">${t} ${n}</button>`).join('')}</div><div id="plist"></div>`;
  if(ps.length)h+=`<button class="more" id="wipe" style="color:#F0707C;margin-top:12px">Очистити весь список</button>`;
  el.innerHTML=h;listParcels();
- $('#addB').onclick=()=>{const v=$('#bulk').value;if(!v.trim()){$('#bulk').focus();return}const r=addLines(v);render();hap('ok');toast(`Додано ${r.n}${r.no?` · без адреси ${r.no}`:''}`)};
+ $('#addB').onclick=()=>{const v=$('#bulk').value;if(!v.trim()){$('#bulk').focus();return}let r;act(()=>{r=addLines(v)});hap('ok');toast(`Додано ${r.n}${r.no?` · без адреси ${r.no}`:''}`)};
  el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{pFilter=b.dataset.f;renderParcels()});
  $('#pq').oninput=e=>{pQ=e.target.value;listParcels()};
  $('#selT').onclick=()=>{selMode=!selMode;SEL.clear();renderParcels();selBar()};
@@ -427,10 +509,12 @@ function listParcels(){const f=pFilter==='all'?p=>p.st!=='gone':pFilter==='done'
  el.querySelectorAll('.prow').forEach(b=>b.onclick=()=>{const p=byId(b.dataset.p);if(selMode){SEL.has(p.id)?SEL.delete(p.id):SEL.add(p.id);hap('light');b.classList.toggle('sel');b.querySelector('.ck').textContent=SEL.has(p.id)?'✓':'';selBar()}else parcelSheet(p)})}
 const prow=p=>`<button class="prow${SEL.has(p.id)?' sel':''}" data-p="${p.id}">${selMode?`<span class="ck">${SEL.has(p.id)?'✓':''}</span>`:''}<span class="x"><b>${esc(lab(p))}${(p.count||1)>1?' ×'+p.count:''}</b><small>${esc(p.raw)}</small></span>${stTag(p)||(!p.k?'<span class="tag">без адреси</span>':'')}</button>`;
 function selBar(){const b=$('#selbar');const on=selMode&&UIv==='parcels';b.classList.toggle('on',on);if(!on)return;const n=SEL.size;
- b.innerHTML=`<button class="sbtn danger" id="sGone" ${n?'':'disabled'}>Прибрати${n?' · '+n:''}</button><button class="sbtn" id="sDone" ${n?'':'disabled'}>Доставлено</button><button class="sbtn" id="sBack" ${n?'':'disabled'}>У маршрут</button>`;
- const run=(st,msg)=>{if(!SEL.size)return;const ids=[...SEL];act(()=>ids.forEach(id=>{const p=byId(id);if(p){p.st=st;p.t=st==='todo'?0:now()}}),`${msg}: ${ids.length}`);SEL.clear();selMode=false;renderParcels()};
- $('#sGone').onclick=()=>run('gone','Прибрано');$('#sDone').onclick=()=>run('done','Доставлено');$('#sBack').onclick=()=>run('todo','Повернуто')}
-function newDayGo(){const d=S.day;if(d.parcels.length){plan();S.hist.push({date:d.date,total:P.total,done:P.delivered,awizo:P.awizo,start:P.start,end:Math.max(0,...d.parcels.map(p=>p.t||0)),blocks:P.blockDur,stops:P.real.length,km:Math.round((P.R.driveM||0)/100)/10});S.hist=S.hist.slice(-60);save('hist')}
+ b.innerHTML=`<button class="sbtn danger" id="sGone" ${n?'':'disabled'}>${IC.bin}Видалити${n?' '+n:''}</button><button class="sbtn" id="sDue" ${n?'':'disabled'}>До часу</button><button class="sbtn" id="sDone" ${n?'':'disabled'}>Доставлено</button>`;
+ const end=()=>{SEL.clear();selMode=false;renderParcels()};const ids=[...SEL];
+ $('#sGone').onclick=()=>{removeP(ids,`Видалено: ${n}, маршрут оновлено`);end()};
+ $('#sDone').onclick=()=>{act(()=>ids.forEach(id=>{const p=byId(id);if(p&&p.st==='todo'){p.st='done';p.t=now()}}),`Доставлено: ${n}`);end()};
+ $('#sDue').onclick=()=>openSheet(`<h3>Доставити до</h3><div class="desc">Вибрано: ${n}</div><div style="margin-top:12px">${dueSeg(0)}</div>`,sh=>bindDue(sh,d=>{setDue(ids.map(byId).filter(Boolean),d);end()}))}
+function newDayGo(){const d=S.day;if(d.parcels.length){plan();S.hist.push({date:d.date,total:P.total,done:P.delivered,awizo:P.awizo,start:P.start,end:Math.max(0,...d.parcels.map(p=>p.t||0)),blocks:P.blockDur,stops:P.real.length,km:Math.round(((S.day.km||0)+(P.R.driveM||0))/100)/10});S.hist=S.hist.slice(-60);save('hist')}
  S.day=newDay();save('day');render();toast('Новий день')}
 
 /* ========== ЕКРАН «ПІДСУМКИ» ========== */
@@ -439,7 +523,7 @@ function renderStats(){const el=$('#sPage');if(!P){el.innerHTML='';return}const 
  <div class="st g"><b>${P.delivered}</b><small>доставлено</small></div><div class="st y"><b>${P.awizo}</b><small>авізо</small></div>
  <div class="st"><b>${P.left}</b><small>лишилось посилок</small></div><div class="st"><b>${P.real.filter(x=>!x.done).length}</b><small>лишилось зупинок</small></div>
  <div class="st"><b>${P.rate?Math.round(P.rate):'—'}</b><small>посилок за годину</small></div><div class="st"><b>${P.eta?hm(P.eta):'—'}</b><small>прогноз фінішу</small></div>
- <div class="st"><b>${P.start?hm(P.start):'—'}</b><small>старт</small></div><div class="st"><b>${((P.R.driveM||0)/1000).toFixed(1)} км</b><small>маршрут · ${fmtMin((P.R.driveSec||0)*1000)} за кермом</small></div></div>
+ <div class="st"><b>${P.start?hm(P.start):'—'}</b><small>старт</small></div><div class="st"><b>${(((S.day.km||0)+(P.R.driveM||0))/1000).toFixed(1)} км</b><small>весь маршрут</small></div></div>
  <div class="sect"><span>Блоки по 10</span><span>${b.length} з ${P.nBlocks}</span></div>`;
  h+=b.length?`<div class="bars">${b.map(d=>`<i class="${d===best?'best':''}" style="height:${Math.max(8,d/mx*100)}%"></i>`).join('')}</div>`+b.map((d,i)=>`<div class="prow"><span class="x"><b>Блок ${i+1}</b></span><span class="tag${d===best?' awizo':''}">${fmtMin(d)}${d===best&&b.length>1?' · найшвидший':''}</span></div>`).join(''):`<div class="lead">Перший блок закриється після 10 посилок.</div>`;
  if(S.hist.length)h+=`<div class="sect"><span>Попередні дні</span></div>`+S.hist.slice().reverse().slice(0,20).map(d=>`<div class="prow"><span class="x"><b>${esc(d.date)} · ${d.done} з ${d.total}</b><small>${d.start?hm(d.start)+'–'+hm(d.end):''}${d.blocks&&d.blocks.length?' · найшвидший блок '+fmtMin(Math.min(...d.blocks)):''}${d.km?' · '+d.km+' км':''}</small></span></div>`).join('');
@@ -460,8 +544,8 @@ function renderCfg(){const el=$('#cPage');const c=S.cfg;
  <div class="sect"><span>Інше</span></div><a class="lnk" href="old.html" style="display:block;text-decoration:none">Попередня версія застосунку</a>`;
  el.innerHTML=h;
  el.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{c.nav=b.dataset.n;save('cfg');renderCfg()});
- el.querySelectorAll('[data-p]').forEach(i=>i.onchange=()=>{c.pickups[i.dataset.p]=i.checked;save('cfg');render()});
- $('#post').onchange=e=>{c.post=e.target.checked;save('cfg');render()};$('#wm').onchange=e=>{c.walkMin=+e.target.value||5;save('cfg');render()};
+ el.querySelectorAll('[data-p]').forEach(i=>i.onchange=()=>{act(()=>{c.pickups[i.dataset.p]=i.checked;save('cfg')})});
+ $('#post').onchange=e=>{act(()=>{c.post=e.target.checked;save('cfg')})};$('#wm').onchange=e=>{act(()=>{c.walkMin=+e.target.value||5;save('cfg')})};
  $('#ngen').onclick=()=>noteSheet(null);
  const cp=$('#ncp');if(cp)cp.onclick=async()=>{const t=S.notes.map((n,i)=>`${i+1}. [${n.title}] ${n.rule?'('+n.rule+') ':''}${n.prev?'після: '+n.prev+'; ':''}${n.next?'далі: '+n.next+'; ':''}\n   ${n.text}`).join('\n');
   try{await navigator.clipboard.writeText(t);toast('Скопійовано — вставте в чат з Claude')}catch(e){openSheet(`<h3>Скопіюйте текст</h3><textarea rows="12">${esc(t)}</textarea>`)}};
@@ -474,19 +558,19 @@ let lastCur='';
 function render(){plan();
  if(P){const n=P.noaddr.length;const bd=$('#bdP');bd.hidden=!n;bd.textContent=n;const key=P.cur?P.cur.s.id:'';if(key!==lastCur){lastCur=key;if(!V.manual)autoFit(true)}}
  if(UIv==='drive')renderDrive();else if(UIv==='parcels')renderParcels();else if(UIv==='stats')renderStats();else renderCfg();draw()}
-setInterval(()=>{if(UIv==='drive'&&P){$('#hClock').textContent=hm(now())}},20000);
+setInterval(()=>{if(UIv==='drive'&&P)hud()},20000);
 
 /* ========== СТАРТ ========== */
-function tgInit(){const tg=TG();if(!tg)return;try{tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#0B0D10');tg.setBackgroundColor&&tg.setBackgroundColor('#0B0D10');
- if(tg.isVersionAtLeast('7.10')&&tg.setBottomBarColor)tg.setBottomBarColor('#07080A');if(tg.isVersionAtLeast('7.7'))tg.disableVerticalSwipes();
+function tgInit(){const tg=TG();if(!tg)return;try{tg.ready();tg.expand();tg.setHeaderColor&&tg.setHeaderColor('#0F1012');tg.setBackgroundColor&&tg.setBackgroundColor('#0F1012');
+ if(tg.isVersionAtLeast('7.10')&&tg.setBottomBarColor)tg.setBottomBarColor('#0F1012');if(tg.isVersionAtLeast('7.7'))tg.disableVerticalSwipes();
  if(tg.isVersionAtLeast('6.1'))tg.BackButton.onClick(()=>{if(stack.length){stack[stack.length-1]()}else if(full()){document.body.classList.remove('full');setTimeout(()=>{resize();tgBack()},30)}})}catch(e){}pullAll()}
 let wl=null;async function wake(){try{if('wakeLock'in navigator&&document.visibilityState==='visible')wl=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake();render()}});
 tgInit();wake();
 fetch('map.json').then(r=>r.json()).then(d=>{MAPD=d;E.init(d);prepMap(d);$('#ld').remove();
  if(S.day.date!==todayStr()&&!S.day.parcels.length){S.day=newDay();save('day')}
- resize();render();autoFit(true);draw()}).catch(()=>{$('#ld').textContent='Не вдалося завантажити мапу. Перевірте інтернет.'});
-window.kk={S,get P(){return P},V,render,addLines};
+ resize();render();resize();if(S.cfg.gps)gps(true)}).catch(()=>{$('#ld').textContent='Не вдалося завантажити мапу. Перевірте інтернет.'});
+window.kk={S,get P(){return P},V,render,act,addLines,set me(v){ME=v;autoFit();draw()}};
 }
 </script>
 </body>
